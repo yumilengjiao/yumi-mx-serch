@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "architecture-and-design": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "53a1f96c6657da586c01b8421e32ee2d65979874f6a99401392b672b0127cc29",
+      "skillPath": "skills/architecture-and-design/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    },
+    "browser-extension": {
+      "commit": "fc59b7d1146ff1a32c74cfc169cbe8a2c82c4caa",
+      "computedHash": "18412cd412426becf7b5e948d493a74d442c910c1fc2c391afc9cc7a306ca900",
+      "skillPath": "skills/browser-extension/SKILL.md",
+      "source": "extensiondev/skill",
+      "sourceType": "github"
+    },
+    "chrome-extension": {
+      "commit": "e5d716ee487337a59875121469094e8fa0e84fbe",
+      "computedHash": "106b2e01601e35f723241512635ce5c7af009e64ad37f1903d929d215700e955",
+      "skillPath": "skills/chrome-extension/SKILL.md",
+      "source": "samber/cc-skills",
+      "sourceType": "github"
+    },
+    "core-typescript": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "c79953c37b5b842dd7f801c3a8b22eadf865568a0cf5c537155bde3207ac2ec3",
+      "skillPath": "skills/core-typescript/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    },
+    "e2e-testing": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "36f4b49f84f3839f1e224aaf272413597465fc992ededde3d673d58252862e1e",
+      "skillPath": "skills/e2e-testing/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    },
+    "frontend-code-review": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "c5b89cd7b0d975770a017e42033fd366dc54db6090a7ca1fb093d9faa99589d7",
+      "skillPath": "skills/frontend-code-review/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    },
+    "react": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "df70951ac7793e3c0ced6e138102b3f802bc2db971394f193a16467f600e5f8b",
+      "skillPath": "skills/react/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    },
+    "test-quality": {
+      "commit": "2b817480020ca1457f3c93b3509880f932a3cd01",
+      "computedHash": "4b3fc07554fc98ef1334a225d409664da31ef2e0db6618c151c1587a17612f06",
+      "skillPath": "skills/test-quality/SKILL.md",
+      "source": "danielteles/awesome-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
