@@ -4,7 +4,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import manifest from './src/manifest.json' with { type: 'json' };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
         const isFirefox = mode === 'firefox';
         const { minimum_chrome_version, ...sharedManifest } = manifest;
         const targetManifest = isFirefox
@@ -20,6 +20,11 @@ export default defineConfig(({ mode }) => {
                   }
                 : { ...sharedManifest, minimum_chrome_version };
         return {
+                define: {
+                        'process.env.NODE_ENV': JSON.stringify(
+                                command === 'build' ? 'production' : 'development',
+                        ),
+                },
                 plugins: [
                         react(),
                         babel({ presets: [reactCompilerPreset()] }),
