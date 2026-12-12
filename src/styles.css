@@ -59,9 +59,14 @@ kbd {
         color: #a4b2aa;
         white-space: nowrap;
 }
-.popup-shell {
+/* Toolbar popups measure their content before choosing a viewport width. */
+body.popup-page {
         width: 700px;
-        max-width: 100vw;
+        min-width: 700px;
+        min-height: 300px;
+}
+.popup-shell {
+        width: 100%;
 }
 .palette {
         background: var(--surface);

@@ -1,5 +1,20 @@
 import { test, expect } from './fixtures';
 
+test('弹窗在极窄初始视口仍提供完整的内容宽度', async ({ page, extensionId }) => {
+        await page.setViewportSize({ width: 32, height: 600 });
+        await page.goto(`chrome-extension://${extensionId}/index.html`);
+        const palette = page.getByRole('region', { name: 'Yumi 搜索面板' });
+        await expect
+                .poll(async () => (await palette.boundingBox())?.width ?? 0)
+                .toBeGreaterThanOrEqual(600);
+        await expect
+                .poll(() => page.evaluate(() => document.body.scrollWidth))
+                .toBeGreaterThanOrEqual(600);
+        await page.setViewportSize({ width: 700, height: 600 });
+        await expect(page.getByRole('button', { name: '设置', exact: true })).toBeInViewport();
+        await expect(page.getByRole('combobox')).toBeInViewport();
+});
+
 test('弹窗通过 Emacs 剪切恢复输入并切换引擎', async ({ page, extensionId }) => {
         await page.goto(`chrome-extension://${extensionId}/index.html`);
         const input = page.getByRole('combobox');
