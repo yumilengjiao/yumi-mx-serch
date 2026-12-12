@@ -2,6 +2,119 @@ import { test, expect } from './fixtures';
 
 test.use({ allowFixtureInjection: true });
 
+test('面板隔离所有键盘事件并保留输入、Tab 和按钮操作', async ({ page, worker }) => {
+        await page.route('https://local.yumi.test/**', (route) =>
+                route.fulfill({
+                        body: '<!doctype html><meta charset="utf-8"><title>按键隔离测试</title><input aria-label="原网页输入">',
+                        contentType: 'text/html',
+                }),
+        );
+        await page.goto('https://local.yumi.test/');
+        await page.evaluate(() => {
+                for (const type of ['keydown', 'keypress', 'keyup']) {
+                        document.addEventListener(
+                                type,
+                                () => {
+                                        document.body.dataset.pageKeys = `${document.body.dataset.pageKeys ?? ''}${type};`;
+                                },
+                                { capture: true },
+                        );
+                }
+        });
+        const original = page.getByRole('textbox', { name: '原网页输入' });
+        await original.focus();
+        await worker.evaluate(async () => {
+                const [tab] = await chrome.tabs.query({ url: 'https://local.yumi.test/*' });
+                if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        files: ['src/content.js'],
+                });
+        });
+        const input = page.getByRole('combobox');
+        await expect(input).toBeFocused();
+        await input.pressSequentially('hello');
+        await input.press('Control+Alt+j');
+        await input.press('Shift+ArrowLeft');
+        await input.press('Backspace');
+        await expect(input).toHaveValue('hell');
+        await input.press('Tab');
+        const close = page.getByRole('button', { name: '关闭搜索' });
+        await expect(close).toBeFocused();
+        await close.press('Shift+Tab');
+        await expect(input).toBeFocused();
+        await expect.poll(() => page.evaluate(() => document.body.dataset.pageKeys ?? '')).toBe('');
+        await input.press('Tab');
+        await close.press('Enter');
+        await expect(input).toHaveCount(0);
+        await expect(original).toBeFocused();
+        await page.evaluate(() => {
+                document.body.dataset.pageKeys = '';
+        });
+        await original.press('x');
+        await expect(original).toHaveValue('x');
+        await expect
+                .poll(() => page.evaluate(() => document.body.dataset.pageKeys))
+                .toBe('keydown;keypress;keyup;');
+});
+
+test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢复网页处理', async ({ page, worker }) => {
+        await page.route('https://local.yumi.test/**', (route) =>
+                route.fulfill({
+                        body: '<!doctype html><meta charset="utf-8"><title>按键测试</title><input aria-label="原网页输入">',
+                        contentType: 'text/html',
+                }),
+        );
+        await page.goto('https://local.yumi.test/');
+        await page.evaluate(() => {
+                document.addEventListener(
+                        'keydown',
+                        (event) => {
+                                if (event.ctrlKey && ['n', 'p', 'k', 'g'].includes(event.key)) {
+                                        document.body.dataset.pageShortcut = event.key;
+                                        event.preventDefault();
+                                        event.stopImmediatePropagation();
+                                }
+                        },
+                        { capture: true },
+                );
+        });
+        const original = page.getByRole('textbox', { name: '原网页输入' });
+        await original.focus();
+        await worker.evaluate(async () => {
+                const [tab] = await chrome.tabs.query({ url: 'https://local.yumi.test/*' });
+                if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        files: ['src/content.js'],
+                });
+        });
+        const input = page.getByRole('combobox');
+        await input.fill('@');
+        await input.press('Control+n');
+        await expect(page.getByRole('option', { name: /Bing/ })).toHaveAttribute(
+                'aria-selected',
+                'true',
+        );
+        await input.press('Control+p');
+        await expect(page.getByRole('option', { name: /Google/ })).toHaveAttribute(
+                'aria-selected',
+                'true',
+        );
+        await input.fill('react');
+        await input.press('Home');
+        await input.press('Control+k');
+        await expect(input).toHaveValue('');
+        await expect
+                .poll(() => page.evaluate(() => document.body.dataset.pageShortcut ?? ''))
+                .toBe('');
+        await input.press('Control+g');
+        await expect(input).toHaveCount(0);
+        await expect(original).toBeFocused();
+        await original.press('Control+n');
+        await expect.poll(() => page.evaluate(() => document.body.dataset.pageShortcut)).toBe('n');
+});
+
 test('网页注入面板并在关闭及重复注入后恢复原有焦点', async ({ page, worker }) => {
         await page.route('https://local.yumi.test/**', (route) =>
                 route.fulfill({

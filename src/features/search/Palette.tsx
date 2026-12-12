@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { getErrorMessage } from '../../shared/messaging';
 import { editText, getEditCommand } from './editor';
 import type { SearchGateway } from './gateway';
 import { getResults, parseQuery, type SearchResult } from './model';
 import { useSearch } from './useSearch';
+import { usePaletteKeyboard } from './usePaletteKeyboard';
 
 const labels = {
         tabs: '标签页',
@@ -25,6 +26,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const [error, setError] = useState('');
         const [isOpening, setIsOpening] = useState(false);
         const [showHelp, setShowHelp] = useState(false);
+        const paletteRef = useRef<HTMLElement>(null);
         const inputRef = useRef<HTMLInputElement>(null);
         const listRef = useRef<HTMLUListElement>(null);
         const killBuffer = useRef('');
@@ -81,12 +83,14 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         setError(getErrorMessage(caught));
                 }
         }
-        function handleKey(event: KeyboardEvent<HTMLInputElement>) {
-                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                if (
-                        event.key === 'Escape' ||
-                        (event.ctrlKey && !event.altKey && event.key === 'g')
-                ) {
+        usePaletteKeyboard(paletteRef, handleKey);
+
+        function handleKey(event: KeyboardEvent) {
+                const input = inputRef.current;
+                if (!input || !event.composedPath().includes(input) || event.isComposing) return;
+                const isControl =
+                        event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+                if (event.key === 'Escape' || (isControl && event.key === 'g')) {
                         event.preventDefault();
                         onClose();
                         return;
@@ -109,11 +113,9 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         return;
                 }
                 const direction =
-                        event.key === 'ArrowDown' ||
-                        (event.ctrlKey && !event.altKey && event.key === 'n')
+                        event.key === 'ArrowDown' || (isControl && event.key === 'n')
                                 ? 1
-                                : event.key === 'ArrowUp' ||
-                                    (event.ctrlKey && !event.altKey && event.key === 'p')
+                                : event.key === 'ArrowUp' || (isControl && event.key === 'p')
                                   ? -1
                                   : 0;
                 if (direction) {
@@ -140,7 +142,6 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 const command = getEditCommand(event);
                 if (!command) return;
                 event.preventDefault();
-                const input = event.currentTarget;
                 const edited = editText(
                         {
                                 value: query,
@@ -181,7 +182,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 </li>
         ));
         return (
-                <section className="palette" aria-label="Yumi 搜索面板">
+                <section ref={paletteRef} className="palette" aria-label="Yumi 搜索面板">
                         <header className="palette-heading">
                                 <span className="wordmark">
                                         yumi<span className="wordmark-dot">.</span>
@@ -209,7 +210,6 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         value={query}
                                         placeholder="输入 @ 选择引擎，或搜索、输入网址…"
                                         onChange={(event) => updateQuery(event.target.value)}
-                                        onKeyDown={handleKey}
                                 />
                                 <button
                                         className="key-button"

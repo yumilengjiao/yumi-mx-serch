@@ -29,8 +29,12 @@ if (existing) {
                 dialog.close();
                 root.unmount();
                 host.remove();
-                if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected)
+                if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+                        // dialog.close() restores focus before unmount; removing its focused
+                        // subtree can clear Chromium's editing state. Re-establish it afterwards.
+                        previouslyFocused.blur();
                         previouslyFocused.focus();
+                }
         }
         host.addEventListener(
                 'yumi:close',
