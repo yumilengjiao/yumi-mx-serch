@@ -5,5 +5,15 @@
         "description": "用 Emacs 风格的键盘操作搜索网络、标签页、书签与历史记录。",
         "version": "0.1.0",
         "minimum_chrome_version": "120",
+        "permissions": ["storage", "tabs", "activeTab", "scripting"],
+        "optional_permissions": ["bookmarks", "history"],
+        "background": { "service_worker": "src/background.ts", "type": "module" },
+        "options_ui": { "page": "options.html", "open_in_tab": true },
+        "commands": {
+                "toggle-search": {
+                        "suggested_key": { "default": "Alt+X" },
+                        "description": "打开或关闭 Yumi 搜索"
+                }
+        },
         "action": { "default_title": "Yumi M-x Search", "default_popup": "index.html" }
 }

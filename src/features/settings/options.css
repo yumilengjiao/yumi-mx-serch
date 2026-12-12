@@ -1,0 +1,233 @@
+.options-shell {
+        width: min(920px, calc(100vw - 48px));
+        margin: 0 auto;
+        padding: 34px 0 50px;
+}
+.options-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 54px;
+}
+.options-header > div {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+}
+.options-header .wordmark {
+        font-size: 22px;
+}
+.settings-label {
+        color: var(--muted);
+        font-size: 12px;
+}
+.options-header a {
+        color: var(--muted);
+        font-size: 12px;
+        text-decoration: none;
+}
+.options-header a:hover {
+        color: var(--accent);
+}
+.options-shell h1 {
+        font-size: clamp(28px, 5vw, 46px);
+        letter-spacing: -2px;
+        font-weight: 500;
+        margin: 0;
+}
+.lead {
+        color: var(--muted);
+        font-size: 15px;
+        margin: 8px 0 50px;
+}
+.settings-section {
+        border-top: 1px solid var(--border);
+        padding: 28px 0 34px;
+}
+.settings-section h2 {
+        font-size: 15px;
+        font-weight: 500;
+        margin: 0 0 7px;
+        color: #e0e9e1;
+}
+.settings-section > p {
+        max-width: 650px;
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0 0 20px;
+}
+code {
+        color: var(--accent);
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+}
+.engine-list {
+        display: grid;
+        gap: 12px;
+        margin: 18px 0;
+}
+.engine-row {
+        position: relative;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 23px 18px 14px;
+        margin: 0;
+}
+.engine-row legend {
+        position: absolute;
+        top: -9px;
+        left: 12px;
+        background: var(--surface);
+        padding: 0 6px;
+        color: #a7b4aa;
+        font-size: 11px;
+}
+.engine-fields {
+        display: grid;
+        grid-template-columns: 1fr 180px;
+        gap: 14px;
+}
+.engine-row label {
+        display: grid;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 11px;
+        margin-bottom: 13px;
+}
+.engine-row input {
+        width: 100%;
+        color: #dae5dc;
+        background: #101512;
+        border: 1px solid #364139;
+        border-radius: 5px;
+        outline: 0;
+        padding: 9px 10px;
+        font-size: 12px;
+}
+.engine-row input:focus {
+        border-color: var(--accent);
+}
+.engine-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+}
+.engine-actions button,
+.secondary {
+        color: var(--muted);
+        border: 1px solid #3a463e;
+        border-radius: 5px;
+        padding: 6px 10px;
+        font-size: 11px;
+}
+.engine-actions button:hover,
+.secondary:hover {
+        color: var(--accent);
+        border-color: #597461;
+}
+.engine-actions .default-engine {
+        color: var(--accent);
+        border-color: #55705d;
+        background: #26382b;
+}
+.permission-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-top: 1px solid #222a25;
+        padding: 14px 0;
+}
+.toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        color: #cad6cc;
+        font-size: 13px;
+        flex: 1;
+}
+.toggle-row small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+}
+.toggle-row input {
+        appearance: none;
+        width: 37px;
+        height: 21px;
+        flex-shrink: 0;
+        border-radius: 20px;
+        background: #3c4740;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s;
+}
+.toggle-row input::after {
+        content: '';
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        left: 3px;
+        top: 3px;
+        background: #abb6ae;
+        transition: transform 0.15s;
+}
+.toggle-row input:checked {
+        background: #52765d;
+}
+.toggle-row input:checked::after {
+        transform: translateX(16px);
+        background: #ebfff0;
+}
+.settings-actions {
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 24px 0;
+}
+.primary {
+        color: #152018;
+        background: var(--accent);
+        border-radius: 5px;
+        padding: 9px 18px;
+        font-size: 12px;
+        font-weight: 600;
+}
+.primary:hover {
+        background: #d6f5de;
+}
+.settings-actions [role='status'] {
+        color: var(--muted);
+        font-size: 11px;
+}
+.options-footer {
+        color: #657168;
+        border-top: 1px solid var(--border);
+        padding-top: 18px;
+        font-size: 10px;
+}
+@media (max-width: 640px) {
+        .options-shell {
+                width: min(100% - 28px, 920px);
+                padding-top: 22px;
+        }
+        .options-header {
+                padding-bottom: 35px;
+        }
+        .engine-fields {
+                grid-template-columns: 1fr;
+                gap: 0;
+        }
+        .permission-row {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+        }
+        .settings-actions {
+                flex-wrap: wrap;
+        }
+}
