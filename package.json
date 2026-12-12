@@ -10,6 +10,9 @@
         },
         "scripts": {
                 "dev": "vite",
+                "dev:firefox": "vite --mode firefox",
+                "build:firefox": "pnpm typecheck && vite build --mode firefox",
+                "build:all": "pnpm build && pnpm build:firefox",
                 "build": "pnpm typecheck && vite build",
                 "typecheck": "tsc --noEmit",
                 "lint": "eslint .",

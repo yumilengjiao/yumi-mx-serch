@@ -4,7 +4,30 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import manifest from './src/manifest.json' with { type: 'json' };
 
-export default defineConfig({
-        plugins: [react(), babel({ presets: [reactCompilerPreset()] }), crx({ manifest })],
-        build: { target: 'esnext' },
+export default defineConfig(({ mode }) => {
+        const isFirefox = mode === 'firefox';
+        const { minimum_chrome_version, ...sharedManifest } = manifest;
+        const targetManifest = isFirefox
+                ? {
+                          ...sharedManifest,
+                          background: { scripts: ['src/background.ts'], type: 'module' },
+                          browser_specific_settings: {
+                                  gecko: {
+                                          id: 'yumi-mx-search@example.com',
+                                          strict_min_version: '128.0',
+                                  },
+                          },
+                  }
+                : { ...sharedManifest, minimum_chrome_version };
+        return {
+                plugins: [
+                        react(),
+                        babel({ presets: [reactCompilerPreset()] }),
+                        crx({
+                                manifest: targetManifest,
+                                browser: isFirefox ? 'firefox' : 'chrome',
+                        }),
+                ],
+                build: { target: 'esnext', outDir: `dist/${isFirefox ? 'firefox' : 'chromium'}` },
+        };
 });
