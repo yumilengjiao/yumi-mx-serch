@@ -12,32 +12,57 @@ type SearchState =
 export function useSearch(
         gateway: SearchGateway,
         query: string,
-): { readonly settings: Settings; readonly state: SearchState } {
-        const [settings, setSettings] = useState(defaultSettings);
-        const [state, setState] = useState<SearchState>({ status: 'loading' });
+): {
+        readonly settings: Settings;
+        readonly hasLoadedSettings: boolean;
+        readonly state: SearchState;
+} {
+        const [settings, setSettings] = useState<Settings>();
+        const [settingsError, setSettingsError] = useState('');
+        const [response, setResponse] = useState<{
+                readonly query: string;
+                readonly state: SearchState;
+        }>();
         useEffect(() => {
                 let isCurrent = true;
-                const timeout = setTimeout(() => {
-                        void load();
-                }, 80);
                 async function load() {
                         try {
                                 const loaded = await gateway.loadSettings();
+                                if (isCurrent) setSettings(loaded);
+                        } catch (error) {
+                                if (isCurrent) setSettingsError(getErrorMessage(error));
+                        }
+                }
+                void load();
+                return () => {
+                        isCurrent = false;
+                };
+        }, [gateway]);
+        useEffect(() => {
+                if (!settings) return;
+                let isCurrent = true;
+                const loaded = settings;
+                const timeout = setTimeout(() => {
+                        void search();
+                }, 80);
+                async function search() {
+                        try {
                                 const parsed = parseQuery(query, loaded);
                                 const data =
                                         parsed.hasExplicitEngine ||
                                         parsed.engineSelection !== undefined
                                                 ? { items: [], warnings: [] }
                                                 : await gateway.search(parsed.text);
-                                if (isCurrent) {
-                                        setSettings(loaded);
-                                        setState({ status: 'ready', data });
-                                }
+                                if (isCurrent)
+                                        setResponse({ query, state: { status: 'ready', data } });
                         } catch (error) {
                                 if (isCurrent)
-                                        setState({
-                                                status: 'error',
-                                                error: getErrorMessage(error),
+                                        setResponse({
+                                                query,
+                                                state: {
+                                                        status: 'error',
+                                                        error: getErrorMessage(error),
+                                                },
                                         });
                         }
                 }
@@ -45,6 +70,15 @@ export function useSearch(
                         isCurrent = false;
                         clearTimeout(timeout);
                 };
-        }, [gateway, query]);
-        return { settings, state };
+        }, [gateway, query, settings]);
+        const state: SearchState = settingsError
+                ? { status: 'error', error: settingsError }
+                : response?.query === query
+                  ? response.state
+                  : { status: 'loading' };
+        return {
+                settings: settings ?? defaultSettings,
+                hasLoadedSettings: settings !== undefined,
+                state,
+        };
 }

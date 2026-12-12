@@ -31,13 +31,13 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const listRef = useRef<HTMLUListElement>(null);
         const killBuffer = useRef('');
         const id = useId();
-        const { settings, state } = useSearch(gateway, query);
+        const { settings, hasLoadedSettings, state } = useSearch(gateway, query);
         const items = state.status === 'ready' ? state.data.items : [];
-        const results = getResults(
+        const results = hasLoadedSettings ? getResults(
                 query,
                 settings,
                 items
-        );
+        ) : [];
         const activeIndex = Math.min(selected, Math.max(0, results.length - 1));
         const active = results[activeIndex];
         const parsed = parseQuery(query, settings);
