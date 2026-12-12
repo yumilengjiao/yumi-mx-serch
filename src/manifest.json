@@ -1,0 +1,9 @@
+{
+        "$schema": "https://json.schemastore.org/chrome-manifest.json",
+        "manifest_version": 3,
+        "name": "Yumi M-x Search",
+        "description": "用 Emacs 风格的键盘操作搜索网络、标签页、书签与历史记录。",
+        "version": "0.1.0",
+        "minimum_chrome_version": "120",
+        "action": { "default_title": "Yumi M-x Search", "default_popup": "index.html" }
+}
