@@ -2,7 +2,7 @@ import { isSafeUrl, type SearchEngine, type Settings } from '../../shared/settin
 
 import type { BrowserItem, Source } from '../../shared/search';
 export type { BrowserItem } from '../../shared/search';
-export interface SearchResult {
+export interface OpenResult {
         readonly id: string;
         readonly kind: Source | 'search' | 'url';
         readonly title: string;
@@ -10,14 +10,23 @@ export interface SearchResult {
         readonly url: string;
         readonly tabId?: number;
 }
+export interface EngineResult {
+        readonly id: string;
+        readonly kind: 'engine';
+        readonly title: string;
+        readonly description: string;
+        readonly keyword: string;
+}
+export type SearchResult = OpenResult | EngineResult;
 export interface ParsedQuery {
         readonly text: string;
         readonly engine: SearchEngine;
         readonly hasExplicitEngine: boolean;
         readonly source: Source | undefined;
+        readonly engineSelection: string | undefined;
 }
 const sourcePrefixes: Readonly<Record<string, Source>> = {
-        '@': 'tabs',
+        '%': 'tabs',
         '*': 'bookmarks',
         '#': 'history',
 };
@@ -27,20 +36,29 @@ export function parseQuery(input: string, settings: Settings): ParsedQuery {
         const first = query[0];
         const source = first ? sourcePrefixes[first] : undefined;
         const text = source ? query.slice(1).trim() : query.trim();
-        const keyword = /^(\S+)\s/u.exec(query)?.[1];
+        const isEnginePrefix = query.startsWith('@');
+        const search = isEnginePrefix ? query.slice(1) : query;
+        const keyword = /^(\S+)\s/u.exec(search)?.[1]?.toLocaleLowerCase();
         const explicit = source
                 ? undefined
-                : settings.engines.find((engine) => engine.keyword === keyword);
+                : (settings.engines.find((engine) => engine.keyword === keyword) ??
+                  (isEnginePrefix
+                          ? settings.engines.find(
+                                    (engine) => engine.name.toLocaleLowerCase() === keyword,
+                            )
+                          : undefined));
         const engine =
                 explicit ??
                 settings.engines.find((item) => item.id === settings.defaultEngineId) ??
                 settings.engines[0];
         if (!engine) throw new Error('至少需要一个搜索引擎');
         return {
-                text: explicit ? query.slice(explicit.keyword.length).trim() : text,
+                text: explicit ? search.replace(/^\S+\s+/u, '').trim() : text,
                 engine,
                 hasExplicitEngine: !!explicit,
                 source,
+                engineSelection:
+                        isEnginePrefix && !explicit ? search.trim().toLocaleLowerCase() : undefined,
         };
 }
 
@@ -82,7 +100,23 @@ export function getResults(
         items: readonly BrowserItem[],
 ): readonly SearchResult[] {
         const parsed = parseQuery(input, settings);
-        const results: SearchResult[] = [];
+        const filter = parsed.engineSelection;
+        if (filter !== undefined) {
+                return settings.engines
+                        .filter(
+                                (engine) =>
+                                        engine.keyword.includes(filter) ||
+                                        engine.name.toLocaleLowerCase().includes(filter),
+                        )
+                        .map((engine) => ({
+                                id: `engine:${engine.id}`,
+                                kind: 'engine',
+                                title: engine.name,
+                                description: `@${engine.keyword} · 空格确认后输入搜索词`,
+                                keyword: engine.keyword,
+                        }));
+        }
+        const results: OpenResult[] = [];
         const url =
                 !parsed.source && !parsed.hasExplicitEngine ? detectUrl(parsed.text) : undefined;
         if (url)

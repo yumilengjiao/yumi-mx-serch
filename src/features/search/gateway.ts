@@ -1,12 +1,12 @@
 import type { Settings } from '../../shared/settings';
 import { parseSettings } from '../../shared/settings';
 import { parseSearchResponse, sendRequest, type SearchResponse } from '../../shared/messaging';
-import type { SearchResult } from './model';
+import type { OpenResult } from './model';
 
 export interface SearchGateway {
         loadSettings(): Promise<Settings>;
         search(text: string): Promise<SearchResponse>;
-        open(result: SearchResult, newTab: boolean): Promise<void>;
+        open(result: OpenResult, newTab: boolean): Promise<void>;
         openOptions(): Promise<void>;
 }
 export const searchGateway: SearchGateway = {

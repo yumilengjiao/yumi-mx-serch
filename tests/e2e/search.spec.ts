@@ -43,7 +43,7 @@ test('标签页来源显示真实标签页并切换到已打开页面', async ({
         );
         await target.goto('https://local.yumi.test/');
         await page.goto(`chrome-extension://${extensionId}/index.html`);
-        await page.getByRole('combobox').fill('@ Yumi local fixture');
+        await page.getByRole('combobox').fill('% Yumi local fixture');
         const result = page.getByRole('option', { name: /Yumi local fixture/ });
         await expect(result).toBeVisible();
         await result.click();

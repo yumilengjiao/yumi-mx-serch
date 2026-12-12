@@ -5,8 +5,15 @@ import type { SearchGateway } from './gateway';
 import { getResults, parseQuery, type SearchResult } from './model';
 import { useSearch } from './useSearch';
 
-const labels = { tabs: '标签页', bookmarks: '书签', history: '历史', search: '搜索', url: '网址' };
-const symbols = { tabs: '▤', bookmarks: '☆', history: '◷', search: '⌕', url: '↗' };
+const labels = {
+        tabs: '标签页',
+        bookmarks: '书签',
+        history: '历史',
+        search: '搜索',
+        url: '网址',
+        engine: '引擎',
+};
+const symbols = { tabs: '▤', bookmarks: '☆', history: '◷', search: '⌕', url: '↗', engine: '⌕' };
 interface PaletteProps {
         readonly gateway: SearchGateway;
         readonly onClose: () => void;
@@ -49,11 +56,16 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 setError('');
         }
         async function openResult(result: SearchResult, newTab: boolean) {
+                if (result.kind === 'engine') {
+                        updateQuery(`@${result.keyword} `);
+                        inputRef.current?.focus();
+                        return;
+                }
                 if (isOpening) return;
                 setIsOpening(true);
                 setError('');
                 try {
-                        await gateway.open(result, newTab);
+                        await gateway.open(result, result.kind === 'search' || newTab);
                         onClose();
                 } catch (caught) {
                         setError(getErrorMessage(caught));
@@ -77,6 +89,18 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 ) {
                         event.preventDefault();
                         onClose();
+                        return;
+                }
+                if (
+                        active?.kind === 'engine' &&
+                        (event.key === ' ' || event.key === 'Tab') &&
+                        !event.shiftKey &&
+                        !event.ctrlKey &&
+                        !event.altKey &&
+                        !event.metaKey
+                ) {
+                        event.preventDefault();
+                        void openResult(active, false);
                         return;
                 }
                 if (event.key === 'Enter') {
@@ -106,6 +130,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         !event.ctrlKey &&
                         !event.altKey &&
                         active &&
+                        active.kind !== 'engine' &&
                         ['tabs', 'bookmarks', 'history', 'url'].includes(active.kind)
                 ) {
                         event.preventDefault();
@@ -182,7 +207,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         spellCheck={false}
                                         maxLength={2048}
                                         value={query}
-                                        placeholder="搜索，或输入网址…"
+                                        placeholder="输入 @ 选择引擎，或搜索、输入网址…"
                                         onChange={(event) => updateQuery(event.target.value)}
                                         onKeyDown={handleKey}
                                 />
@@ -196,7 +221,10 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         </div>
                         <nav className="source-bar" aria-label="搜索范围">
                                 <button
-                                        aria-pressed={!parsed.source}
+                                        aria-pressed={
+                                                !parsed.source &&
+                                                parsed.engineSelection === undefined
+                                        }
                                         onClick={() => {
                                                 updateQuery('');
                                                 inputRef.current?.focus();
@@ -205,13 +233,22 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         全部
                                 </button>
                                 <button
-                                        aria-pressed={parsed.source === 'tabs'}
+                                        aria-pressed={parsed.engineSelection !== undefined}
                                         onClick={() => {
-                                                updateQuery('@ ');
+                                                updateQuery('@');
                                                 inputRef.current?.focus();
                                         }}
                                 >
-                                        标签页 <kbd>@</kbd>
+                                        引擎 <kbd>@</kbd>
+                                </button>
+                                <button
+                                        aria-pressed={parsed.source === 'tabs'}
+                                        onClick={() => {
+                                                updateQuery('% ');
+                                                inputRef.current?.focus();
+                                        }}
+                                >
+                                        标签页 <kbd>%</kbd>
                                 </button>
                                 <button
                                         aria-pressed={parsed.source === 'bookmarks'}
@@ -234,7 +271,13 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 <span className="engine-name">{parsed.engine.name}</span>
                         </nav>
                         <div className="results-heading">
-                                <span>{query ? '匹配结果' : '继续浏览'}</span>
+                                <span>
+                                        {parsed.engineSelection !== undefined
+                                                ? '选择搜索引擎'
+                                                : query
+                                                  ? '匹配结果'
+                                                  : '继续浏览'}
+                                </span>
                                 <span>{results.length} 项</span>
                         </div>
                         <ul
@@ -250,14 +293,22 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 <div className="empty-state">
                                         <span aria-hidden="true">⌕</span>
                                         <strong>
-                                                {state.status === 'loading'
-                                                        ? '正在读取浏览器数据…'
-                                                        : '从一个关键词开始'}
+                                                {parsed.engineSelection !== undefined
+                                                        ? '没有匹配的搜索引擎'
+                                                        : parsed.hasExplicitEngine
+                                                          ? `输入搜索词，使用 ${parsed.engine.name} 搜索`
+                                                          : state.status === 'loading'
+                                                            ? '正在读取浏览器数据…'
+                                                            : '从一个关键词开始'}
                                         </strong>
                                         <p>
-                                                {parsed.source
-                                                        ? '没有匹配结果。书签和历史记录需要在设置中授权。'
-                                                        : '搜索网页，或用 @、*、# 找到你的浏览记录。'}
+                                                {parsed.engineSelection !== undefined
+                                                        ? '输入 @ 查看全部引擎，或在设置中添加。'
+                                                        : parsed.hasExplicitEngine
+                                                          ? '按 Enter 在新标签页搜索。'
+                                                          : parsed.source
+                                                            ? '没有匹配结果。书签和历史记录需要在设置中授权。'
+                                                            : '用 @ 选择引擎，或用 %、*、# 搜索标签页、书签和历史。'}
                                         </p>
                                 </div>
                         )}
@@ -291,20 +342,25 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                 前一个词
                                         </p>
                                         <p>
-                                                <kbd>C-y</kbd> 粘贴剪切内容 <kbd>Tab</kbd> 补全网址{' '}
-                                                <kbd>C-g</kbd> 关闭
+                                                <kbd>C-y</kbd> 粘贴剪切内容 <kbd>Tab</kbd>{' '}
+                                                补全引擎或网址 <kbd>C-g</kbd> 关闭
                                         </p>
                                         <p>
-                                                C = Ctrl，M = Alt。输入 <code>gh react</code> 使用
-                                                GitHub 搜索。
+                                                C = Ctrl，M = Alt。输入 <code>@gh react</code> 使用
+                                                GitHub 搜索；输入 @ 后用空格确认引擎。
                                         </p>
                                 </div>
                         )}
                         <footer className="palette-footer">
                                 <span>
                                         <kbd>C-n</kbd>
-                                        <kbd>C-p</kbd> 选择 <kbd>↵</kbd> 打开 <kbd>Alt ↵</kbd>{' '}
-                                        新标签页
+                                        <kbd>C-p</kbd> 选择 <kbd>↵</kbd>{' '}
+                                        {active?.kind === 'engine'
+                                                ? '确认引擎'
+                                                : active?.kind === 'search'
+                                                  ? '新标签页搜索'
+                                                  : '打开'}{' '}
+                                        <kbd>Alt ↵</kbd> 新标签页
                                 </span>
                                 <div>
                                         <button

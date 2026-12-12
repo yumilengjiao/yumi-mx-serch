@@ -36,7 +36,7 @@ describe('搜索查询', () => {
         });
         it('标签页限定查询仅返回匹配的标签页', () => {
                 const results = getResults(
-                        '@ react',
+                        '% react',
                         defaultSettings,
                         [
                         tab,
@@ -93,7 +93,7 @@ describe('搜索查询', () => {
         it('关闭标签页来源后不返回标签页', () => {
                 expect(
                         getResults(
-                                '@ react',
+                                '% react',
                                 {
                                         ...defaultSettings,
                                         sources: { ...defaultSettings.sources, tabs: false },

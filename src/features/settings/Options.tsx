@@ -109,8 +109,8 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                         <section className="settings-section">
                                                 <h2>搜索引擎</h2>
                                                 <p>
-                                                        输入关键字和空格切换引擎，例如{' '}
-                                                        <code>gh react</code>。地址中的{' '}
+                                                        输入 @ 选择引擎，空格后输入搜索词，例如{' '}
+                                                        <code>@gh react</code>。地址中的{' '}
                                                         <code>{'{query}'}</code> 会替换为搜索词。
                                                 </p>
                                                 <div className="engine-list">{engineRows}</div>
@@ -144,7 +144,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                 <label className="toggle-row">
                                                         <span>
                                                                 打开的标签页{' '}
-                                                                <small>使用 @ 只搜索标签页</small>
+                                                                <small>使用 % 只搜索标签页</small>
                                                         </span>
                                                         <input
                                                                 type="checkbox"
@@ -222,10 +222,10 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                 <h2>打开方式</h2>
                                                 <label className="toggle-row">
                                                         <span>
-                                                                默认在新标签页打开{' '}
+                                                                网址和浏览记录默认在新标签页打开{' '}
                                                                 <small>
-                                                                        关闭时在当前页打开，Alt+Enter
-                                                                        可临时使用新标签页
+                                                                        搜索始终新建标签页；其他结果可用
+                                                                        Alt+Enter 临时使用新标签页
                                                                 </small>
                                                         </span>
                                                         <input

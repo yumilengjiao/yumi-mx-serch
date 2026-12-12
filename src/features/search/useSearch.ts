@@ -24,9 +24,11 @@ export function useSearch(
                         try {
                                 const loaded = await gateway.loadSettings();
                                 const parsed = parseQuery(query, loaded);
-                                const data = parsed.hasExplicitEngine
-                                        ? { items: [], warnings: [] }
-                                        : await gateway.search(parsed.text);
+                                const data =
+                                        parsed.hasExplicitEngine ||
+                                        parsed.engineSelection !== undefined
+                                                ? { items: [], warnings: [] }
+                                                : await gateway.search(parsed.text);
                                 if (isCurrent) {
                                         setSettings(loaded);
                                         setState({ status: 'ready', data });
