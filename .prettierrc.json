@@ -1,4 +1,5 @@
 {
+        "embeddedLanguageFormatting": "off",
         "useTabs": false,
         "tabWidth": 8,
         "singleQuote": true,
