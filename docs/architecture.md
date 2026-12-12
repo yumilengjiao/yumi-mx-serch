@@ -2,7 +2,7 @@
 
 ## 目标与边界
 
-使用 pnpm、React、TypeScript、Vite 实现 Emacs 风格浏览器搜索。首版面向 Chrome / Edge 等 Chromium 浏览器（Manifest V3），提供网页内面板、工具栏弹窗和设置页面。浏览器不允许扩展直接替换原生地址栏。
+使用 pnpm、React、TypeScript、Vite 实现 Emacs 风格浏览器搜索。为 Chromium 和 Firefox 分别生成 Manifest V3 产物，提供网页内面板、工具栏弹窗和设置页面。浏览器不允许扩展直接替换原生地址栏。
 
 ## 依赖调研
 
@@ -29,4 +29,8 @@
 
 ## 影响
 
-保留标准 Vite 工作流和较少的运行时依赖。Firefox 需要独立 manifest、快捷键和 API 验证，首版不声称支持。使用 ESNext 语言检查和构建目标，遵循现代 ECMAScript 写法；使用的新 API 仍须在目标浏览器中验证。
+保留标准 Vite 工作流和较少的运行时依赖。Chromium 使用 service worker，Firefox 使用模块后台脚本；运行时适配原生 `browser` / `chrome` Promise API。构建输出分别为 `dist/chromium/` 和 `dist/firefox/`，当前已通过两种构建和 Chromium 自动化运行测试，Firefox 尚待实机验证。
+
+CRXJS 的独立 IIFE 构建需要显式传入 `process.env.NODE_ENV`，否则 React 会在网页中访问不存在的 Node.js 全局变量。Vite 配置按构建或开发模式定义该值，网页注入测试覆盖这一回归。
+
+使用 ESNext 语言检查和构建目标，遵循现代 ECMAScript 写法；使用的新 API 仍须在目标浏览器中验证。
