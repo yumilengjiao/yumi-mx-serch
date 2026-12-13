@@ -3,8 +3,15 @@ import { isRecord, isSafeUrl } from '../shared/settings';
 import { loadSettings, openDestination, searchBrowser } from '../browser/repository';
 import { pluginManifests } from './catalog';
 import type { Capability, JsonValue, PluginConfiguration } from './api';
-import { parseJson, parsePreferences } from './validation';
+import { parsePreferences } from './validation';
+import { PluginStorage } from './storage';
 import { recoverConfiguration, type ConfigurationSnapshot } from './configuration';
+
+const pluginStorage = new PluginStorage({
+        getAll: () => extension.storage.local.get(null),
+        set: (key, value) => extension.storage.local.set({ [key]: value }),
+        remove: (key) => extension.storage.local.remove(key),
+});
 
 export async function loadPluginSnapshot(): Promise<ConfigurationSnapshot> {
         const stored = await extension.storage.local.get('plugins');
@@ -47,22 +54,19 @@ export async function callPluginService(
         if (!isRecord(args)) throw new Error('插件服务参数无效');
         if (request.operation.startsWith('storage:')) {
                 requireCapability('storage');
-                if (typeof args.key !== 'string' || !/^[\w-]{1,80}$/u.test(args.key))
-                        throw new Error('存储键无效');
-                const key = `plugin:${manifest.id}:${args.key}`;
-                if (request.operation === 'storage:get') {
-                        const stored = await extension.storage.local.get(key);
-                        return parseJson(stored[key] ?? null);
-                }
+                if (typeof args.key !== 'string') throw new Error('存储键无效');
+                if (request.operation === 'storage:get')
+                        return pluginStorage.get(manifest.id, args.key);
                 if (request.operation === 'storage:set') {
-                        const value = parseJson(args.value);
-                        if (new TextEncoder().encode(JSON.stringify(value)).byteLength > 65536)
-                                throw new Error('单项插件数据超过 64 KiB');
-                        await extension.storage.local.set({ [key]: value });
+                        await pluginStorage.set(
+                                manifest.id,
+                                args.key,
+                                args.value ?? null
+                        );
                         return null;
                 }
                 if (request.operation === 'storage:remove') {
-                        await extension.storage.local.remove(key);
+                        await pluginStorage.remove(manifest.id, args.key);
                         return null;
                 }
         }

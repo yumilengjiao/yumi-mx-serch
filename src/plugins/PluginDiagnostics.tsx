@@ -1,5 +1,8 @@
-import type { JSX } from 'react';
+import { useSyncExternalStore, type JSX } from 'react';
 import type { PluginRuntime } from './runtime';
+
+const emptySubscribe = (): (() => void) => () => undefined;
+const emptySnapshot = (): number => 0;
 
 const labels = {
         disabled: '已停用',
@@ -13,6 +16,10 @@ export function PluginDiagnostics({
 }: {
         readonly runtime: PluginRuntime | undefined;
 }): JSX.Element | null {
+        useSyncExternalStore(
+                runtime?.subscribeDiagnostics ?? emptySubscribe,
+                runtime?.getDiagnosticRevision ?? emptySnapshot,
+        );
         if (!runtime) return null;
         return (
                 <details className="notice">

@@ -10,7 +10,7 @@ import type {
         PluginServices,
 } from './api';
 import { normalizeKey, parseJson, parseManifest, validateContribution } from './validation';
-import { runTask } from './tasks';
+import { PluginTaskError, runTask } from './tasks';
 import { planActivation } from './dependencies';
 import { getErrorMessage } from '../shared/errors';
 
@@ -35,6 +35,16 @@ export class PluginRuntime {
         readonly #scopes = new Map<string, PluginScope>();
         readonly #entries = new Map<string, OwnedContribution>();
         readonly #diagnostics: string[] = [];
+        readonly #diagnosticSubscribers = new Set<() => void>();
+        readonly #failures = new WeakMap<OwnedContribution, number>();
+        #diagnosticRevision = 0;
+        readonly subscribeDiagnostics = (listener: () => void): Disposable => {
+                this.#diagnosticSubscribers.add(listener);
+                return () => {
+                        this.#diagnosticSubscribers.delete(listener);
+                };
+        };
+        readonly getDiagnosticRevision = (): number => this.#diagnosticRevision;
         readonly #subscribers = new Set<() => void>();
         #revision = 0;
         #isDisposed = false;
@@ -59,8 +69,11 @@ export class PluginRuntime {
                 return [...this.#diagnostics];
         }
         report(pluginId: string, error: unknown): void {
+                if (error instanceof PluginTaskError && error.reason === 'cancelled') return;
                 this.#diagnostics.push(`${pluginId}: ${getErrorMessage(error)}`);
                 if (this.#diagnostics.length > 30) this.#diagnostics.shift();
+                this.#diagnosticRevision++;
+                for (const listener of this.#diagnosticSubscribers) listener();
         }
         async start(
                 definitions: readonly PluginDefinition[],
@@ -259,8 +272,29 @@ export class PluginRuntime {
                 signal: AbortSignal,
         ): Promise<T> {
                 const scope = this.#scopes.get(entry.pluginId);
-                if (!scope) throw new Error('插件已停用');
-                return runTask(task, [signal, scope.controller.signal]);
+                const key = `${entry.pluginId}/${entry.value.type}/${entry.value.id}`;
+                if (!scope || this.#entries.get(key) !== entry) throw new Error('插件贡献已停用');
+                try {
+                        const result = await runTask(task, [signal, scope.controller.signal]);
+                        this.#failures.delete(entry);
+                        return result;
+                } catch (error) {
+                        if (!(error instanceof PluginTaskError && error.reason === 'cancelled')) {
+                                const failures = (this.#failures.get(entry) ?? 0) + 1;
+                                this.#failures.set(entry, failures);
+                                if (failures >= 3 && this.#entries.get(key) === entry) {
+                                        this.#entries.delete(key);
+                                        this.report(
+                                                entry.pluginId,
+                                                new Error(
+                                                        `${entry.value.type}/${entry.value.id} 连续失败 3 次，已暂停；重新打开面板可重试`,
+                                                ),
+                                        );
+                                        this.#changed();
+                                }
+                        }
+                        throw error;
+                }
         }
         emit(event: PluginEvent): void {
                 for (const [id, scope] of this.#scopes) {
