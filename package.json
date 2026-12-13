@@ -1,7 +1,33 @@
 {
         "name": "yumi-mx-search",
         "version": "0.1.0",
-        "private": true,
+        "description": "Emacs-style browser search with configurable engines, built-in themes and keyboard navigation for Chromium and Firefox.",
+        "license": "UNLICENSED",
+        "repository": {
+                "type": "git",
+                "url": "git+https://github.com/yumilengjiao/yumi-mx-serch.git"
+        },
+        "homepage": "https://github.com/yumilengjiao/yumi-mx-serch#readme",
+        "bugs": {
+                "url": "https://github.com/yumilengjiao/yumi-mx-serch/issues"
+        },
+        "keywords": [
+                "browser-extension",
+                "emacs",
+                "search",
+                "chromium",
+                "firefox"
+        ],
+        "files": [
+                "dist/chromium/",
+                "dist/firefox/",
+                "docs/",
+                "THIRD_PARTY_NOTICES.md"
+        ],
+        "publishConfig": {
+                "access": "public",
+                "registry": "https://registry.npmjs.org/"
+        },
         "type": "module",
         "packageManager": "pnpm@12.9.0",
         "engines": {
@@ -9,6 +35,9 @@
                 "pnpm": ">=10"
         },
         "scripts": {
+                "prepack": "pnpm build:all && pnpm package:check",
+                "package:check": "node tooling/check-package.js",
+                "prepublishOnly": "pnpm check && pnpm test:e2e",
                 "dev": "vite",
                 "dev:firefox": "vite --mode firefox",
                 "build:firefox": "pnpm typecheck && vite build --mode firefox",

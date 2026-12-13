@@ -4,7 +4,17 @@
 
 提供网页内搜索面板、工具栏弹窗和搜索引擎设置页。扩展不会替换浏览器原生地址栏；当前候选来自本地浏览器数据，不请求搜索引擎的在线联想接口。
 
-## 安装与构建
+## 从 npm 获取预构建扩展
+
+```sh
+npm install yumi-mx-search
+```
+
+安装后，Chromium 加载 `node_modules/yumi-mx-search/dist/chromium/`；Firefox 临时加载 `node_modules/yumi-mx-search/dist/firefox/manifest.json`。npm 包提供已经构建的浏览器文件，不是 JavaScript 库或命令行程序；安装后仍需手动在浏览器扩展管理页加载。Firefox 临时安装会在浏览器重启后移除。
+
+npm 包不包含开发源码；修改和开发请克隆仓库。发布流程见 [npm 发布说明](docs/npm-publishing.md)，第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。项目自身目前标记为 `UNLICENSED`，尚未授予开源许可。
+
+## 从源码安装与构建
 
 ```sh
 pnpm install
