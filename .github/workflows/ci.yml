@@ -9,6 +9,8 @@ jobs:
         check:
                 runs-on: ubuntu-latest
                 outputs:
+                        publish: ${{ steps.package.outputs.publish }}
+                        firefox_id: ${{ steps.package.outputs.firefox_id }}
                         release: ${{ steps.package.outputs.release }}
                 steps:
                         - uses: actions/checkout@v6
@@ -37,11 +39,24 @@ jobs:
                                           (cd "dist/$browser" && zip -qr "../../yumi-mx-search-$browser.zip" .)
                                   done
                                   echo 'release=true' >> "$GITHUB_OUTPUT"
+                                  [[ "$GITHUB_REF_NAME" == "v$(jq -r .version package.json)" ]] || exit 0
+                                  npm pack --ignore-scripts --silent
+                                  printf '%s\n' "Linux, Node.js $(node -v), pnpm $(pnpm -v)" \
+                                          'pnpm install --frozen-lockfile' 'pnpm build:firefox' \
+                                          'cp LICENSE THIRD_PARTY_NOTICES.md dist/firefox/' > "$RUNNER_TEMP/README.txt"
+                                  git archive -o source.zip --add-file="$RUNNER_TEMP/README.txt" HEAD \
+                                          src public tests *.html *.config.ts tsconfig.json package.json \
+                                          pnpm-lock.yaml pnpm-workspace.yaml LICENSE THIRD_PARTY_NOTICES.md
+                                  jq -er '"firefox_id=" + .browser_specific_settings.gecko.id' dist/firefox/manifest.json >> "$GITHUB_OUTPUT"
+                                  echo 'publish=true' >> "$GITHUB_OUTPUT"
                         - uses: actions/upload-artifact@v6
                           if: steps.package.outputs.release == 'true'
                           with:
                                   name: extensions
-                                  path: yumi-mx-search-*.zip
+                                  path: |
+                                          yumi-mx-search-*.zip
+                                          source.zip
+                                          yumi-mx-search-*.tgz
                                   if-no-files-found: error
 
         release:
@@ -57,3 +72,56 @@ jobs:
                         - run: gh release create "$GITHUB_REF_NAME" yumi-mx-search-*.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
                           env:
                                   GH_TOKEN: ${{ github.token }}
+
+        stores:
+                needs: [check, release]
+                if: needs.check.outputs.publish == 'true' && vars.PUBLISH_STORES != ''
+                runs-on: ubuntu-latest
+                strategy:
+                        fail-fast: false
+                        matrix:
+                                store: ${{ fromJSON(vars.PUBLISH_STORES) }}
+                steps:
+                        - uses: actions/download-artifact@v7
+                          with:
+                                  name: extensions
+                        - uses: actions/setup-node@v6
+                          with:
+                                  node-version: 26
+                        - run: npm install --ignore-scripts --no-save publish-browser-extension@6.2.0
+                        - if: matrix.store == 'firefox'
+                          run: node_modules/.bin/publish-extension --firefox-zip yumi-mx-search-firefox.zip --firefox-sources-zip source.zip
+                          env:
+                                  FIREFOX_EXTENSION_ID: ${{ needs.check.outputs.firefox_id }}
+                                  FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+                                  FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+                        # - if: matrix.store == 'chrome'
+                        #   run: node_modules/.bin/publish-extension --chrome-zip yumi-mx-search-chromium.zip
+                        #   env:
+                        #           CHROME_API_VERSION: v2
+                        #           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+                        #           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+                        #           CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ vars.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+                        #           CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
+                        # - if: matrix.store == 'edge'
+                        #   run: node_modules/.bin/publish-extension --edge-zip yumi-mx-search-chromium.zip
+                        #   env:
+                        #           EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+                        #           EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
+                        #           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+
+        npm:
+                needs: [check, release]
+                if: needs.check.outputs.publish == 'true' && vars.PUBLISH_NPM == 'true'
+                runs-on: ubuntu-latest
+                permissions:
+                        id-token: write
+                        contents: read
+                steps:
+                        - uses: actions/download-artifact@v7
+                          with:
+                                  name: extensions
+                        - uses: actions/setup-node@v6
+                          with:
+                                  node-version: 26
+                        - run: npm publish yumi-mx-search-*.tgz --access public

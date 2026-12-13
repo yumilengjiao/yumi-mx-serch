@@ -13,7 +13,7 @@ export default defineConfig(({ mode, command }) => {
                           background: { scripts: ['src/background.ts'], type: 'module' },
                           browser_specific_settings: {
                                   gecko: {
-                                          id: 'yumi-mx-search@example.com',
+                                          id: 'yumi-mx-search@github.com',
                                           strict_min_version: '128.0',
                                   },
                           },
