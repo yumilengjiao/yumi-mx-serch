@@ -34,11 +34,21 @@ function tabState(worker: Worker) {
         );
 }
 
-test('内置新标签页触发命令时保留当前页面且不创建标签页或窗口', async ({ page, worker }) => {
+test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗口', async ({ page, worker }) => {
         const url = 'chrome://newtab/';
         await page.goto(url);
         const before = await tabState(worker);
         await toggleSearch(worker, url);
+        await expect
+                .poll(() =>
+                        worker.evaluate(() =>
+                                chrome.runtime.getContexts({
+                                        contextTypes: [chrome.runtime.ContextType.POPUP],
+                                        documentUrls: [chrome.runtime.getURL('index.html')],
+                                }),
+                        ),
+                )
+                .toHaveLength(1);
         expect(await tabState(worker)).toEqual(before);
         expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
 });
