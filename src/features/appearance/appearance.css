@@ -73,7 +73,7 @@
 .swatch-line.selected {
         width: 100%;
         height: 12px;
-        background: var(--selection);
+        background: var(--highlight, var(--selection));
         border: 1px solid var(--accent);
 }
 .swatch-line.short {
@@ -100,9 +100,20 @@
 .appearance-preview {
         padding: 32px 24px;
         margin-top: 24px;
-        background: #e8ebf0;
+        background: linear-gradient(125deg, #adb9db, #e2f4ff 48%, #d7bae6);
         border: 1px solid #dce1e7;
         border-radius: 12px;
+}
+.appearance-preview:has([data-theme='starlight']) {
+        background: linear-gradient(160deg, #3b4284, #9285d4 43%, #fcd9ea 66%, #545caa 90%);
+}
+.appearance-preview:has([data-theme='silver']) {
+        background: linear-gradient(120deg, #b2c1d3, #667388);
+}
+.appearance-preview:has([data-theme='aurora'], [data-theme='neon']) {
+        background:
+                radial-gradient(ellipse at 32% 65%, #205965, transparent 48%),
+                radial-gradient(ellipse at 67% 30%, #50326a, transparent 52%), #121927;
 }
 .preview-palette {
         width: min(800px, 100%);
