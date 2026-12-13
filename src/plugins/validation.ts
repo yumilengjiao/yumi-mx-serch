@@ -1,3 +1,4 @@
+import { defaultShortcuts } from '../shared/shortcuts';
 import { isRecord, isSafeUrl } from '../shared/settings';
 import type {
         Contribution,
@@ -136,16 +137,7 @@ export function normalizeKey(key: string): string {
                 throw new Error('快捷键使用 Alt+Shift+x 等格式');
         return [...parts.toSorted(), letter].join('+');
 }
-const reserved = new Set([
-        'Alt+n',
-        'Alt+p',
-        'Alt+x',
-        'Ctrl+g',
-        ...'aebfhdkuwy'.split('').map((key) => `Ctrl+${key}`),
-        'Alt+b',
-        'Alt+f',
-        'Alt+d',
-]);
+const reserved = new Set([...Object.values(defaultShortcuts), 'Alt+x']);
 export function validateContribution(contribution: Contribution): void {
         if (!validId(contribution.id)) throw new Error('贡献 ID 无效');
         switch (contribution.type) {

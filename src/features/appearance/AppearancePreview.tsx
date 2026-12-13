@@ -1,8 +1,15 @@
+import type { KeyboardShortcuts } from '../../shared/shortcuts';
 import type { JSX } from 'react';
 import type { Appearance } from '../../shared/appearance';
 import { appearanceStyle, getTheme } from './themes';
 
-export function AppearancePreview({ value }: { readonly value: Appearance }): JSX.Element {
+export function AppearancePreview({
+        value,
+        shortcuts,
+}: {
+        readonly value: Appearance;
+        readonly shortcuts: KeyboardShortcuts;
+}): JSX.Element {
         const theme = getTheme(value);
         return (
                 <div className="appearance-preview" aria-label="搜索面板外观预览">
@@ -15,7 +22,9 @@ export function AppearancePreview({ value }: { readonly value: Appearance }): JS
                                 <div className="input-row">
                                         <span className="prompt">M-x</span>
                                         <span className="preview-query">@gh design systems</span>
-                                        <span className="key-button">esc</span>
+                                        <span className="key-button">
+                                                {shortcuts.close || shortcuts.cancel || '×'}
+                                        </span>
                                 </div>
                                 <ul className="results">
                                         <li data-preview-selected="true">
@@ -26,7 +35,13 @@ export function AppearancePreview({ value }: { readonly value: Appearance }): JS
                                                         </strong>
                                                 </span>
                                                 <span className="result-kind">搜索</span>
-                                                <span className="return-key">↵</span>
+                                                {shortcuts.submit && (
+                                                        <span className="return-key">
+                                                                {shortcuts.submit === 'Enter'
+                                                                        ? '↵'
+                                                                        : shortcuts.submit}
+                                                        </span>
+                                                )}
                                         </li>
                                         <li>
                                                 <span className="result-icon">▤</span>
@@ -46,7 +61,15 @@ export function AppearancePreview({ value }: { readonly value: Appearance }): JS
                                         </li>
                                 </ul>
                                 <footer className="palette-footer">
-                                        <span>Alt+n / Alt+p 选择 · Enter 打开</span>
+                                        <span>
+                                                {[
+                                                        shortcuts.next || shortcuts.down,
+                                                        shortcuts.previous || shortcuts.up,
+                                                ]
+                                                        .filter(Boolean)
+                                                        .join(' / ')}{' '}
+                                                选择 · {shortcuts.submit || '点击'} 打开
+                                        </span>
                                         <span>1 / 3</span>
                                 </footer>
                         </section>

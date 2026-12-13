@@ -3,10 +3,15 @@ import type { Appearance } from '../../shared/appearance';
 import { getErrorMessage } from '../../shared/errors';
 import { themes, appearanceStyle } from './themes';
 import { useAppearance, saveAppearance } from './store';
+import type { KeyboardShortcuts } from '../../shared/shortcuts';
 import { AppearancePreview } from './AppearancePreview';
 import { ColorWheel } from './ColorWheel';
 
-export function AppearanceSettings(): JSX.Element {
+export function AppearanceSettings({
+        shortcuts,
+}: {
+        readonly shortcuts: KeyboardShortcuts;
+}): JSX.Element {
         const { appearance, isLoaded, error } = useAppearance();
         const [draft, setDraft] = useState<Appearance>();
         const [status, setStatus] = useState('');
@@ -93,7 +98,7 @@ export function AppearanceSettings(): JSX.Element {
                                                 onValidityChange={setHasInvalidColor}
                                         />
                                 )}
-                                <AppearancePreview value={value} />
+                                <AppearancePreview value={value} shortcuts={shortcuts} />
                                 <div className="appearance-actions">
                                         <button
                                                 type="button"

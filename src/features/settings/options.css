@@ -181,6 +181,33 @@ code {
         padding-top: 18px;
         font-size: 13px;
 }
+.shortcut-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 1px 24px;
+        margin-bottom: 18px;
+}
+.shortcut-row {
+        display: grid;
+        grid-template-columns: 1fr auto 24px;
+        align-items: center;
+        border-bottom: 1px solid var(--border);
+        gap: 6px;
+        padding: 9px 0;
+        font-size: 15px;
+}
+.shortcut-row .secondary {
+        min-width: 100px;
+        font-family: ui-monospace, monospace;
+}
+.shortcut-row [aria-pressed='true'] {
+        border-color: var(--accent);
+        background: #e9eff7;
+}
+.shortcut-row small {
+        grid-column: 1/-1;
+        color: #a52b34;
+}
 @media (max-width: 640px) {
         .options-shell {
                 width: calc(100% - 28px);

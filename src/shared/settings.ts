@@ -1,3 +1,5 @@
+import { defaultShortcuts, parseShortcuts, type KeyboardShortcuts } from './shortcuts';
+
 export interface SearchEngine {
         readonly id: string;
         readonly name: string;
@@ -10,6 +12,7 @@ export interface Settings {
         readonly engines: readonly SearchEngine[];
         readonly defaultEngineId: string;
         readonly openInNewTab: boolean;
+        readonly shortcuts: KeyboardShortcuts;
         readonly sources: {
                 readonly tabs: boolean;
                 readonly bookmarks: boolean;
@@ -53,6 +56,7 @@ export const defaultSettings: Settings = {
         ],
         defaultEngineId: 'google',
         openInNewTab: false,
+        shortcuts: defaultShortcuts,
         sources: { tabs: true, bookmarks: true, history: true },
 };
 
@@ -118,6 +122,7 @@ export function parseSettings(value: unknown): Settings {
                 engines,
                 defaultEngineId: value.defaultEngineId,
                 openInNewTab: value.openInNewTab,
+                shortcuts: parseShortcuts(value.shortcuts),
                 sources: {
                         tabs: value.sources.tabs,
                         bookmarks: value.sources.bookmarks,

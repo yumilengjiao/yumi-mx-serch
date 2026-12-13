@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { editText, getEditCommand, type EditorState } from './editor';
+import { editText, type EditorState } from './editor';
+import { matchShortcut, defaultShortcuts } from '../../shared/shortcuts';
 
 function editor(
         value: string,
@@ -47,7 +48,7 @@ describe('Emacs 编辑', () => {
         });
         it('AltGr 组合不触发编辑命令', () => {
                 expect(
-                        getEditCommand({
+                        matchShortcut(defaultShortcuts, {
                                 key: 'a',
                                 ctrlKey: true,
                                 altKey: true,

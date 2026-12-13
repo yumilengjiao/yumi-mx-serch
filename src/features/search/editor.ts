@@ -118,35 +118,3 @@ export function editText(state: EditorState, command: EditCommand): EditorState 
                 }
         }
 }
-
-const controlCommands: Readonly<Record<string, EditCommand>> = {
-        a: 'start',
-        e: 'end',
-        b: 'backward',
-        f: 'forward',
-        d: 'delete-forward',
-        h: 'delete-backward',
-        k: 'kill-end',
-        u: 'kill-start',
-        w: 'kill-backward-word',
-        y: 'yank',
-};
-const metaCommands: Readonly<Record<string, EditCommand>> = {
-        b: 'backward-word',
-        f: 'forward-word',
-        d: 'kill-word',
-        Backspace: 'kill-backward-word',
-};
-
-export function getEditCommand(event: {
-        readonly key: string;
-        readonly ctrlKey: boolean;
-        readonly altKey: boolean;
-        readonly metaKey: boolean;
-        readonly shiftKey: boolean;
-}): EditCommand | undefined {
-        if (event.metaKey || event.shiftKey || (event.ctrlKey && event.altKey)) return undefined;
-        if (event.ctrlKey) return controlCommands[event.key];
-        if (event.altKey) return metaCommands[event.key];
-        return undefined;
-}

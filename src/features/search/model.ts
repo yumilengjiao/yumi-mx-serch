@@ -89,6 +89,9 @@ export function getResults(
         const parsed = parseQuery(input, settings);
         const filter = parsed.engineSelection;
         if (filter !== undefined) {
+                const { engine, complete, submit } = settings.shortcuts;
+                const confirm = engine || complete || submit;
+                const hint = confirm === 'Space' ? '空格' : confirm || '点击';
                 return settings.engines
                         .filter(
                                 (engine) =>
@@ -99,7 +102,7 @@ export function getResults(
                                 id: `engine:${engine.id}`,
                                 kind: 'engine',
                                 title: engine.name,
-                                description: `@${engine.keyword} · 空格确认后输入搜索词`,
+                                description: `@${engine.keyword} · ${hint}确认后输入搜索词`,
                                 keyword: engine.keyword,
                         }));
         }

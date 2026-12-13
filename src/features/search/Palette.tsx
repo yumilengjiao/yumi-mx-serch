@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { getErrorMessage } from '../../shared/messaging';
-import { editText, getEditCommand } from './editor';
+import { editText } from './editor';
+import { bindings, matchShortcut } from '../../shared/shortcuts';
 import type { SearchGateway } from './gateway';
 import { parseQuery } from './model';
 import type { PaletteResult as SearchResult } from '../../shared/results';
@@ -61,6 +62,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const activeIndex = Math.min(selected, Math.max(0, results.length - 1));
         const active = results[activeIndex];
         const parsed = parseQuery(query, settings);
+        const keys = settings.shortcuts;
         const warnings = state.status === 'ready' ? state.data.warnings.join('；') : '';
 
         useEffect(
@@ -156,15 +158,14 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
 
         function handleKey(event: KeyboardEvent) {
                 const input = inputRef.current;
-                if (!input || !event.composedPath().includes(input) || event.isComposing) return;
-                const isControl =
-                        event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
-                if (event.key === 'Escape' || (isControl && event.key === 'g')) {
+                const id = matchShortcut(keys, event);
+                if (id === 'close' || id === 'cancel') {
                         event.preventDefault();
                         onClose();
                         return;
                 }
-                const binding = matchPluginKey(runtime, event);
+                if (!input || !event.composedPath().includes(input)) return;
+                const binding = id ? undefined : matchPluginKey(runtime, event);
                 if (binding) {
                         event.preventDefault();
                         void executePlugin(
@@ -174,53 +175,52 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         );
                         return;
                 }
-                if (
-                        active?.kind === 'engine' &&
-                        (event.key === ' ' || event.key === 'Tab') &&
-                        !event.shiftKey &&
-                        !event.ctrlKey &&
-                        !event.altKey &&
-                        !event.metaKey
-                ) {
+                if (!id) return;
+                if (id === 'options') {
                         event.preventDefault();
-                        void openResult(active, false);
+                        void openOptions();
                         return;
                 }
-                if (event.key === 'Enter') {
+                if (id === 'help') {
                         event.preventDefault();
-                        if (active) void openResult(active, event.altKey || settings.openInNewTab);
+                        setShowHelp((value) => !value);
                         return;
                 }
-                const isAlt = event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey;
-                const direction =
-                        event.key === 'ArrowDown' || (isAlt && event.key === 'n')
-                                ? 1
-                                : event.key === 'ArrowUp' || (isAlt && event.key === 'p')
-                                  ? -1
-                                  : 0;
-                if (direction) {
+                if (id === 'next' || id === 'down' || id === 'previous' || id === 'up') {
                         event.preventDefault();
+                        const direction = id === 'next' || id === 'down' ? 1 : -1;
                         setSelected(
                                 (activeIndex + direction + results.length) %
                                         Math.max(results.length, 1),
                         );
                         return;
                 }
-                if (
-                        event.key === 'Tab' &&
-                        !event.shiftKey &&
-                        !event.ctrlKey &&
-                        !event.altKey &&
-                        active &&
-                        'url' in active &&
-                        ['tabs', 'bookmarks', 'history', 'url'].includes(active.kind)
-                ) {
+                if (id === 'newTab') {
                         event.preventDefault();
-                        updateQuery(active.url);
+                        if (active) void openResult(active, true);
                         return;
                 }
-                const command = getEditCommand(event);
-                if (!command) return;
+                if (id === 'submit') {
+                        event.preventDefault();
+                        if (active) void openResult(active, settings.openInNewTab);
+                        return;
+                }
+                if (id === 'complete' || id === 'engine') {
+                        if (active?.kind === 'engine') {
+                                event.preventDefault();
+                                void openResult(active, false);
+                        } else if (
+                                id === 'complete' &&
+                                active &&
+                                'url' in active &&
+                                active.kind !== 'search'
+                        ) {
+                                event.preventDefault();
+                                updateQuery(active.url);
+                        }
+                        return;
+                }
+                const command = id === 'killPrevious' ? 'kill-backward-word' : id;
                 event.preventDefault();
                 const edited = editText(
                         {
@@ -254,9 +254,9 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 <span>{result.description}</span>
                         </span>
                         <span className="result-kind">{labels[result.kind]}</span>
-                        {index === activeIndex && (
+                        {index === activeIndex && keys.submit && (
                                 <span className="return-key" aria-hidden="true">
-                                        ↵
+                                        {keys.submit === 'Enter' ? '↵' : keys.submit}
                                 </span>
                         )}
                 </li>
@@ -299,7 +299,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         onClick={onClose}
                                         aria-label="关闭搜索"
                                 >
-                                        esc
+                                        {keys.close || keys.cancel || '×'}
                                 </button>
                         </div>
                         <nav className="source-bar" aria-label="搜索范围" hidden={!showHelp}>
@@ -379,7 +379,9 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                 {parsed.engineSelection !== undefined
                                                         ? '输入 @ 查看全部引擎，或在设置中添加。'
                                                         : parsed.hasExplicitEngine
-                                                          ? '按 Enter 在新标签页搜索。'
+                                                          ? keys.submit
+                                                                  ? `按 ${keys.submit} 在新标签页搜索。`
+                                                                  : '点击候选搜索。'
                                                           : parsed.source
                                                             ? '没有匹配结果。书签和历史记录需要在设置中授权。'
                                                             : '用 @ 选择引擎，或用 %、*、# 搜索标签页、书签和历史。'}
@@ -411,38 +413,43 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         )}
                         {showHelp && (
                                 <div className="help">
-                                        <p>
-                                                <kbd>C-a / C-e</kbd> 行首 / 行尾
-                                                <kbd>C-b / C-f</kbd> 前 / 后一个字符
-                                        </p>
-                                        <p>
-                                                <kbd>M-b / M-f</kbd> 前 / 后一个词
-                                                <kbd>C-d / C-h</kbd> 删除字符
-                                        </p>
-                                        <p>
-                                                <kbd>C-k / C-u / C-w</kbd> 剪切到末尾 / 开头 /
-                                                前一个词
-                                        </p>
-                                        <p>
-                                                <kbd>C-y</kbd> 粘贴剪切内容 <kbd>Tab</kbd>{' '}
-                                                补全引擎或网址 <kbd>C-g</kbd> 关闭
-                                        </p>
-                                        <p>
-                                                C = Ctrl，M = Alt。输入 <code>@gh react</code> 使用
-                                                GitHub 搜索；输入 @ 后用空格确认引擎。
-                                        </p>
+                                        {bindings.map(
+                                                ([key, label]) =>
+                                                        keys[key] && (
+                                                                <span key={key}>
+                                                                        <kbd>{keys[key]}</kbd>{' '}
+                                                                        {label}
+                                                                </span>
+                                                        ),
+                                        )}
                                 </div>
                         )}
                         <footer className="palette-footer">
                                 <span>
-                                        <kbd>Alt+n</kbd>
-                                        <kbd>Alt+p</kbd> 选择 <kbd>↵</kbd>{' '}
+                                        {(keys.next || keys.down || keys.previous || keys.up) && (
+                                                <>
+                                                        {(keys.next || keys.down) && (
+                                                                <kbd>{keys.next || keys.down}</kbd>
+                                                        )}
+                                                        {(keys.previous || keys.up) && (
+                                                                <kbd>
+                                                                        {keys.previous || keys.up}
+                                                                </kbd>
+                                                        )}{' '}
+                                                        选择{' '}
+                                                </>
+                                        )}
+                                        <kbd>{keys.submit || '点击'}</kbd>{' '}
                                         {active?.kind === 'engine'
                                                 ? '确认引擎'
                                                 : active?.kind === 'search'
                                                   ? '新标签页搜索'
                                                   : '打开'}{' '}
-                                        <kbd>Alt ↵</kbd> 新标签页
+                                        {keys.newTab && (
+                                                <>
+                                                        <kbd>{keys.newTab}</kbd> 新标签页
+                                                </>
+                                        )}
                                 </span>
                                 <div>
                                         <button

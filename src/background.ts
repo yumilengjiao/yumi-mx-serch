@@ -1,4 +1,5 @@
 import { callPluginService, loadPluginSnapshot, savePluginPreferences } from './plugins/services';
+import { checkShortcutConflicts, currentShortcut } from './browser/shortcut-conflicts';
 import { toggleSearch } from './browser/toggle-search';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
@@ -25,6 +26,11 @@ async function handleRequest(
                 case 'settings:save':
                         if (sender.tab && !sender.url?.startsWith(extension.runtime.getURL('')))
                                 throw new Error('请在设置页面修改配置。');
+                        checkShortcutConflicts(
+                                request.settings.shortcuts,
+                                (await loadPluginSnapshot()).configuration,
+                                await currentShortcut(),
+                        );
                         await saveSettings(request.settings);
                         return null;
                 case 'search':

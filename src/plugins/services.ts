@@ -1,6 +1,7 @@
 import { extension } from '../shared/extension-api';
 import { isRecord, isSafeUrl } from '../shared/settings';
 import { loadSettings, openDestination, searchBrowser } from '../browser/repository';
+import { checkShortcutConflicts, currentShortcut } from '../browser/shortcut-conflicts';
 import { pluginManifests } from './catalog';
 import type { Capability, JsonValue, PluginConfiguration } from './api';
 import { parsePreferences } from './validation';
@@ -27,9 +28,14 @@ export function savePluginPreferences(pluginId: string, value: unknown): Promise
         const preferences = parsePreferences(value, manifest);
         const operation = saveQueue.then(async () => {
                 const configuration = await loadPluginConfiguration();
-                await extension.storage.local.set({
-                        plugins: { ...configuration, [pluginId]: preferences },
-                });
+                const plugins = { ...configuration, [pluginId]: preferences };
+                if (preferences.enabled)
+                        checkShortcutConflicts(
+                                (await loadSettings()).shortcuts,
+                                plugins,
+                                await currentShortcut(),
+                        );
+                await extension.storage.local.set({ plugins });
         });
         saveQueue = operation.catch(() => undefined);
         return operation;

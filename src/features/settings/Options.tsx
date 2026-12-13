@@ -10,6 +10,7 @@ import { getErrorMessage, sendRequest } from '../../shared/messaging';
 import { PluginSettings } from '../../plugins/PluginSettings';
 import { AppearanceSettings } from '../appearance/AppearanceSettings';
 import { EngineRow } from './EngineRow';
+import { ShortcutSettings } from './ShortcutSettings';
 
 interface OptionsProps {
         readonly initialSettings: Settings;
@@ -99,7 +100,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                 <h1>设置</h1>
                                 <a href="index.html">返回搜索 ↗</a>
                         </header>
-                        <AppearanceSettings />
+                        <AppearanceSettings shortcuts={settings.shortcuts} />
                         <form action={saveAction}>
                                 <fieldset disabled={isPending} className="settings-fields">
                                         <section className="settings-section">
@@ -220,8 +221,9 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                         <span>
                                                                 网址和浏览记录默认在新标签页打开{' '}
                                                                 <small>
-                                                                        搜索始终新建标签页；其他结果可用
-                                                                        Alt+Enter 临时使用新标签页
+                                                                        {settings.shortcuts
+                                                                                .newTab &&
+                                                                                `可用 ${settings.shortcuts.newTab} 临时在新标签页打开`}
                                                                 </small>
                                                         </span>
                                                         <input
@@ -233,21 +235,15 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                         />
                                                 </label>
                                         </section>
-                                        <section className="settings-section">
-                                                <h2>键盘优先</h2>
-                                                <p>
-                                                        <kbd>Alt X</kbd>{' '}
-                                                        在当前网页唤出搜索。受限页面可点击扩展图标。
-                                                </p>
-                                                <p>
-                                                        <kbd>Alt N / P</kbd> 选择结果
-                                                        <kbd>Ctrl A / E</kbd> 行首 / 行尾
-                                                        <kbd>Ctrl G</kbd> 退出
-                                                </p>
-                                                <p>
-                                                        在浏览器的扩展快捷键设置中修改唤出按键；完整编辑快捷键可在搜索面板底部查看。
-                                                </p>
-                                        </section>
+                                        <ShortcutSettings
+                                                shortcuts={settings.shortcuts}
+                                                onChange={(shortcuts) =>
+                                                        setSettings((current) => ({
+                                                                ...current,
+                                                                shortcuts,
+                                                        }))
+                                                }
+                                        />
                                         <div className="settings-actions">
                                                 <button type="submit" className="primary">
                                                         {isPending ? '正在保存…' : '保存设置'}

@@ -44,11 +44,10 @@ if (existing) {
         );
         dialog.addEventListener(
                 'cancel',
-                (event) => {
-                        event.preventDefault();
-                        close();
-                },
-                { signal: controller.signal },
+                (event) => event.preventDefault(),
+                {
+                signal: controller.signal,
+        }
         );
         dialog.addEventListener(
                 'click',
