@@ -1,0 +1,59 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+        contents: read
+
+jobs:
+        check:
+                runs-on: ubuntu-latest
+                outputs:
+                        release: ${{ steps.package.outputs.release }}
+                steps:
+                        - uses: actions/checkout@v6
+                          with:
+                                  fetch-depth: 0
+                        - uses: actions/setup-node@v6
+                          with:
+                                  node-version: 26
+                        - uses: pnpm/action-setup@v5
+                        - run: pnpm install --frozen-lockfile
+                        - run: pnpm check
+                        - run: pnpm build:firefox
+                        - run: pnpm package:check
+                        - run: pnpm exec playwright install --with-deps --no-shell chromium
+                        - run: CHROMIUM_PATH="$(node -p "require('@playwright/test').chromium.executablePath()")" pnpm test:e2e
+                        - id: package
+                          if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+                          run: |
+                                  [[ "$GITHUB_REF_NAME" == v* ]] || exit 0
+                                  git merge-base --is-ancestor HEAD refs/remotes/origin/master || {
+                                          [[ $? == 1 ]] && exit 0
+                                          exit 1
+                                  }
+                                  for browser in chromium firefox; do
+                                          cp LICENSE THIRD_PARTY_NOTICES.md "dist/$browser/"
+                                          (cd "dist/$browser" && zip -qr "../../yumi-mx-search-$browser.zip" .)
+                                  done
+                                  echo 'release=true' >> "$GITHUB_OUTPUT"
+                        - uses: actions/upload-artifact@v6
+                          if: steps.package.outputs.release == 'true'
+                          with:
+                                  name: extensions
+                                  path: yumi-mx-search-*.zip
+                                  if-no-files-found: error
+
+        release:
+                needs: check
+                if: needs.check.outputs.release == 'true'
+                runs-on: ubuntu-latest
+                permissions:
+                        contents: write
+                steps:
+                        - uses: actions/download-artifact@v7
+                          with:
+                                  name: extensions
+                        - run: gh release create "$GITHUB_REF_NAME" yumi-mx-search-*.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+                          env:
+                                  GH_TOKEN: ${{ github.token }}
