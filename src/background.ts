@@ -1,5 +1,5 @@
 import { callPluginService, loadPluginSnapshot, savePluginPreferences } from './plugins/services';
-import { searchOrigin, toggleSearch } from './browser/search-window';
+import { toggleSearch } from './browser/toggle-search';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
 import { getErrorMessage, parseRequest, type Response } from './shared/messaging';
@@ -19,7 +19,7 @@ async function handleRequest(
                         await savePluginPreferences(request.pluginId, request.preferences);
                         return null;
                 case 'plugins:service':
-                        return callPluginService(request, searchOrigin(sender));
+                        return callPluginService(request, sender.tab?.id);
                 case 'settings:get':
                         return loadSettings();
                 case 'settings:save':
@@ -30,7 +30,7 @@ async function handleRequest(
                 case 'search':
                         return searchBrowser(request.text);
                 case 'open': {
-                        const originTabId = searchOrigin(sender);
+                        const originTabId = sender.tab?.id;
                         await openDestination({
                                 ...request,
                                 ...(originTabId === undefined ? {} : { originTabId }),

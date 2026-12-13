@@ -58,21 +58,6 @@ body.popup-page {
         min-height: 200px;
         background: transparent;
 }
-.search-window .popup-shell {
-        padding: 0;
-}
-.search-window .palette {
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-        border-radius: 0;
-}
-.search-window .results {
-        max-height: max(120px, calc(100vh - 150px));
-}
-.search-window .palette-footer {
-        margin-top: auto;
-}
 .popup-shell {
         width: 100%;
         padding: 8px;
