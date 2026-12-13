@@ -58,6 +58,21 @@ body.popup-page {
         min-height: 170px;
         background: transparent;
 }
+.search-window .popup-shell {
+        padding: 0;
+}
+.search-window .palette {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        border-radius: 0;
+}
+.search-window .results {
+        max-height: max(120px, calc(100vh - 150px));
+}
+.search-window .palette-footer {
+        margin-top: auto;
+}
 .popup-shell {
         width: 100%;
         padding: 8px;
@@ -249,7 +264,7 @@ body.popup-page {
         position: fixed;
         inset: 0;
         margin: 0;
-        padding: 17vh 20px 30px;
+        padding: 20px;
         width: 100vw;
         height: 100vh;
         max-width: none;
@@ -258,6 +273,11 @@ body.popup-page {
         background: transparent;
         color: inherit;
         overflow-y: auto;
+}
+.overlay[open] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: safe center;
 }
 .overlay::backdrop {
         background: #10141c70;
@@ -289,6 +309,6 @@ body.popup-page {
                 max-width: 100%;
         }
         .overlay {
-                padding: 10vh 10px 15px;
+                padding: 10px;
         }
 }

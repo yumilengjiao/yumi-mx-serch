@@ -1,5 +1,5 @@
 import { callPluginService, loadPluginSnapshot, savePluginPreferences } from './plugins/services';
-import contentScript from './content.tsx?script&iife';
+import { searchOrigin, toggleSearch } from './browser/search-window';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
 import { getErrorMessage, parseRequest, type Response } from './shared/messaging';
@@ -19,7 +19,7 @@ async function handleRequest(
                         await savePluginPreferences(request.pluginId, request.preferences);
                         return null;
                 case 'plugins:service':
-                        return callPluginService(request, sender.tab?.id);
+                        return callPluginService(request, searchOrigin(sender));
                 case 'settings:get':
                         return loadSettings();
                 case 'settings:save':
@@ -29,14 +29,14 @@ async function handleRequest(
                         return null;
                 case 'search':
                         return searchBrowser(request.text);
-                case 'open':
+                case 'open': {
+                        const originTabId = searchOrigin(sender);
                         await openDestination({
                                 ...request,
-                                ...(sender.tab?.id === undefined
-                                        ? {}
-                                        : { originTabId: sender.tab.id }),
+                                ...(originTabId === undefined ? {} : { originTabId }),
                         });
                         return null;
+                }
                 case 'options:open':
                         await extension.runtime.openOptionsPage();
                         return null;
@@ -65,27 +65,9 @@ extension.runtime.onMessage.addListener(
         },
 );
 
-async function showPalette() {
-        try {
-                const [tab] = await extension.tabs.query({ active: true, currentWindow: true });
-                if (!tab?.id) throw new Error('找不到当前标签页');
-                await extension.scripting.executeScript({
-                        target: { tabId: tab.id },
-                        files: [contentScript],
-                });
-                await extension.action.setBadgeText({ text: '' });
-        } catch {
-                try {
-                        await extension.action.openPopup();
-                } catch {
-                        await extension.action.setBadgeText({ text: 'M-x' });
-                        await extension.action.setTitle({
-                                title: '当前页面无法注入，请点击工具栏图标打开搜索。',
-                        });
-                }
-        }
-}
-
-extension.commands.onCommand.addListener((command) => {
-        if (command === 'toggle-search') void showPalette();
+extension.commands.onCommand.addListener((command, tab) => {
+        if (command !== 'toggle-search') return;
+        void toggleSearch(tab).catch((error: unknown) => {
+                console.error('无法切换搜索面板', getErrorMessage(error));
+        });
 });

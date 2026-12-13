@@ -111,7 +111,14 @@ export async function openDestination(options: {
                 return;
         }
         if (options.newTab) {
-                await extension.tabs.create({ url: options.url });
+                const origin =
+                        options.originTabId === undefined
+                                ? undefined
+                                : await extension.tabs.get(options.originTabId);
+                await extension.tabs.create({
+                        url: options.url,
+                        ...(origin ? { windowId: origin.windowId } : {}),
+                });
                 return;
         }
         const originTabId =

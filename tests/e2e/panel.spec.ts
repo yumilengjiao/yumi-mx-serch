@@ -176,6 +176,20 @@ test('网页注入面板并在关闭及重复注入后恢复原有焦点', async
         await inject();
         const search = page.getByRole('combobox');
         await expect(search).toBeFocused();
+        const panel = page.getByRole('region', { name: 'Yumi 搜索面板' });
+        await expect
+                .poll(() =>
+                        panel.evaluate((element) => {
+                                const bounds = element.getBoundingClientRect();
+                                return (
+                                        Math.abs(bounds.left + bounds.width / 2 - innerWidth / 2) <
+                                                1 &&
+                                        Math.abs(bounds.top + bounds.height / 2 - innerHeight / 2) <
+                                                1
+                                );
+                        }),
+                )
+                .toBe(true);
         await search.fill('gh react');
         await expect(page.getByRole('option')).toContainText('使用 GitHub 搜索');
         await search.press('Control+g');
