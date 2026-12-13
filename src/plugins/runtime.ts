@@ -29,6 +29,7 @@ interface PluginScope {
         readonly cleanups: Disposable[];
         readonly listeners: Set<(event: PluginEvent) => void>;
         readonly dependencies: readonly string[];
+        readonly keybindings: Readonly<Record<string, string | null>>;
 }
 export class PluginRuntime {
         readonly #states = new Map<string, PluginStatus>();
@@ -115,6 +116,7 @@ export class PluginRuntime {
                         this.#states.set(id, { id, state: 'activating', message: '' });
                         const scope: PluginScope = {
                                 dependencies,
+                                keybindings: configuration[id]?.keybindings ?? {},
                                 controller: new AbortController(),
                                 cleanups: [],
                                 listeners: new Set(),
@@ -180,6 +182,8 @@ export class PluginRuntime {
                                         this.#scopes.get(id) === scope &&
                                         !scope.controller.signal.aborted
                                 ) {
+                                        for (const binding of definition.manifest.keybindings ?? [])
+                                                this.#register(id, binding);
                                         this.#states.set(id, { id, state: 'active', message: '' });
                                         this.#changed();
                                 }
@@ -200,6 +204,11 @@ export class PluginRuntime {
         #register(pluginId: string, value: Contribution): Disposable {
                 const scope = this.#scopes.get(pluginId);
                 if (!scope || scope.controller.signal.aborted) throw new Error('插件已停用');
+                if (value.type === 'keybinding') {
+                        const override = scope.keybindings[value.id];
+                        if (override === null) return () => undefined;
+                        if (override !== undefined) value = { ...value, key: override };
+                }
                 validateContribution(value);
                 const key = `${pluginId}/${value.type}/${value.id}`;
                 if (this.#entries.has(key)) throw new Error(`重复贡献 ${value.id}`);

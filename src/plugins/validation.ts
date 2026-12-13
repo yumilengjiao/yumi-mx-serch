@@ -37,6 +37,13 @@ export function parseManifest(value: PluginManifest): PluginManifest {
                 if (!validId(id) || id === value.id || !/^\d+\.\d+\.\d+$/u.test(minimum))
                         throw new Error('插件依赖声明无效');
         }
+        const bindingIds = new Set<string>();
+        for (const binding of value.keybindings ?? []) {
+                validateContribution(binding);
+                if (binding.type !== 'keybinding' || bindingIds.has(binding.id))
+                        throw new Error('快捷键声明重复或无效');
+                bindingIds.add(binding.id);
+        }
         const fields = new Set<string>();
         for (const field of value.settings ?? []) {
                 if (
@@ -67,7 +74,23 @@ export function parsePreferences(value: unknown, manifest: PluginManifest): Plug
                         throw new Error(`配置项 ${field.label} 无效`);
                 settings[field.id] = item;
         }
-        return { enabled: value.enabled, settings };
+        const keybindings: Record<string, string | null> = {};
+        if (value.keybindings !== undefined) {
+                if (!isRecord(value.keybindings)) throw new Error('快捷键配置无效');
+                for (const binding of manifest.keybindings ?? []) {
+                        const key = value.keybindings[binding.id];
+                        if (key === undefined) continue;
+                        if (key !== null && typeof key !== 'string')
+                                throw new Error('快捷键配置无效');
+                        if (key !== null) validateContribution({ ...binding, key });
+                        keybindings[binding.id] = key;
+                }
+        }
+        return {
+                enabled: value.enabled,
+                settings,
+                ...(Object.keys(keybindings).length ? { keybindings } : {}),
+        };
 }
 export function parseConfiguration(
         value: unknown,

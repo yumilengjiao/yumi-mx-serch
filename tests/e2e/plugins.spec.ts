@@ -60,6 +60,46 @@ test('插件配置持久化，命令、Provider 与快捷键执行后停用即�
         await expect(panel.getByRole('option', { name: /使用 Google 搜索/ })).toBeVisible();
 });
 
+test('插件快捷键修改、禁用与宿主保留键校验持久化', async ({ page, context, extensionId }) => {
+        await page.goto(`chrome-extension://${extensionId}/options.html`);
+        await page.getByRole('checkbox', { name: '启用 开发者工具示例' }).check();
+        const binding = page.getByRole('textbox', { name: '快捷键 uuid（留空禁用）' });
+        const save = page.getByRole('button', { name: '保存 开发者工具示例' });
+        await expect(binding).toHaveValue('Alt+Shift+u');
+        await binding.fill('Alt+Shift+j');
+        await save.click();
+        await expect(page.getByText('插件配置已保存，已打开的面板会自动更新。')).toBeVisible();
+        await page.reload();
+        await expect(binding).toHaveValue('Alt+Shift+j');
+        const panel = await context.newPage();
+        await panel.goto(`chrome-extension://${extensionId}/index.html`);
+        await expect(panel.getByRole('button', { name: '生成 UUID', exact: true })).toBeVisible();
+        const input = panel.getByRole('combobox');
+        await input.fill('unchanged');
+        await input.press('Alt+Shift+u');
+        await expect(input).toHaveValue('unchanged');
+        await input.press('Alt+Shift+j');
+        await expect(input).toHaveValue(/^[\da-f-]{36}$/u);
+        await binding.fill('Alt+n');
+        await save.click();
+        await expect(page.getByText('快捷键与宿主保留按键冲突')).toBeVisible();
+        await page.reload();
+        await expect(binding).toHaveValue('Alt+Shift+j');
+        await binding.fill('');
+        await save.click();
+        await expect(page.getByText('插件配置已保存，已打开的面板会自动更新。')).toBeVisible();
+        await page.reload();
+        await expect(binding).toHaveValue('');
+        await panel.reload();
+        await expect(panel.getByRole('button', { name: '生成 UUID', exact: true })).toBeVisible();
+        await input.fill('> uuid');
+        await expect(panel.getByRole('option', { name: /生成 UUID/ })).toBeVisible();
+        await input.press('Alt+Shift+j');
+        await expect(input).toHaveValue('> uuid');
+        await input.press('Enter');
+        await expect(input).toHaveValue(/^[\da-f-]{36}$/u);
+});
+
 test('损坏插件配置可以在设置页恢复并重新启用', async ({ page, extensionId, worker }) => {
         await worker.evaluate(async () => {
                 await chrome.storage.local.set({

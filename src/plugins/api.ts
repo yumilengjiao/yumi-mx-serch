@@ -28,10 +28,12 @@ export interface PluginManifest {
         readonly apiVersion: 1;
         readonly capabilities: readonly Capability[];
         readonly origins?: readonly string[];
+        readonly keybindings?: readonly KeybindingContribution[];
         readonly dependencies?: Readonly<Record<string, string>>;
         readonly settings?: readonly SettingField[];
 }
 export interface PluginPreferences {
+        readonly keybindings?: Readonly<Record<string, string | null>>;
         readonly enabled: boolean;
         readonly settings: Readonly<Record<string, string | boolean | number>>;
 }

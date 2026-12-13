@@ -25,6 +25,9 @@ function PluginCard({
                                 preferences: {
                                         enabled: preferences.enabled,
                                         settings: preferences.settings,
+                                        ...(preferences.keybindings
+                                                ? { keybindings: preferences.keybindings }
+                                                : {}),
                                 },
                         });
                         setMessage('插件配置已保存，已打开的面板会自动更新。');
@@ -110,6 +113,34 @@ function PluginCard({
                                                                                           : event
                                                                                                     .target
                                                                                                     .value,
+                                                                },
+                                                        })
+                                                }
+                                        />
+                                </label>
+                        ))}
+                        {manifest.keybindings?.map((binding) => (
+                                <label className="toggle-row" key={binding.id}>
+                                        快捷键 {binding.id}（留空禁用）
+                                        <input
+                                                type="text"
+                                                value={
+                                                        preferences.keybindings?.[binding.id] ===
+                                                        null
+                                                                ? ''
+                                                                : (preferences.keybindings?.[
+                                                                          binding.id
+                                                                  ] ?? binding.key)
+                                                }
+                                                onChange={(event) =>
+                                                        setPreferences({
+                                                                ...preferences,
+                                                                keybindings: {
+                                                                        ...preferences.keybindings,
+                                                                        [binding.id]:
+                                                                                event.target
+                                                                                        .value ||
+                                                                                null,
                                                                 },
                                                         })
                                                 }

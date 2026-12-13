@@ -22,6 +22,7 @@ export const clock = definePlugin({
                 version: '1.0.0',
                 apiVersion: 1,
                 capabilities: [],
+                keybindings: [{ type: 'keybinding', id: 'now', key: 'Alt+Shift+t', action: 'now' }],
         },
         activate(context) {
                 context.register({
@@ -33,12 +34,7 @@ export const clock = definePlugin({
                                 return { query: new Date().toISOString() };
                         },
                 });
-                context.register({
-                        type: 'keybinding',
-                        id: 'now',
-                        key: 'Alt+Shift+t',
-                        action: 'now',
-                });
+
         },
 });
 ```
@@ -74,6 +70,8 @@ export const clock = definePlugin({
 界面插槽渲染文本，不接收 HTML、React 组件或任意 CSS。`preview` 当前是声明式静态插槽，不包含选中结果上下文。主题 token 按贡献顺序应用，后注册的同名 token 优先。
 
 快捷键使用至少一个 `Alt`、`Ctrl`、`Shift`、`Meta` 修饰键和一个字符，不支持按键序列及 `+` 字符。宿主编辑、导航和开关按键受保护；插件之间相同组合键冲突时后激活插件回滚。绑定仅在搜索输入框生效，无法覆盖浏览器或系统未派发给页面的保留快捷键。
+
+推荐在 Manifest 的 `keybindings` 声明默认绑定，宿主在激活成功时统一注册。用户可在插件设置中修改组合键或留空禁用，保存后重新加载运行时；禁用绑定不影响命令和按钮。配置中的 `keybindings` 以贡献 ID 为键，字符串覆盖默认值，`null` 禁用，省略使用默认值。恢复默认会同时清除覆盖并停用插件，需保存生效。不要再用 `context.register` 重复注册同一个声明；仅动态注册且未在 Manifest 声明的绑定不会出现在设置表单中。
 
 ## 查询与执行流程
 

@@ -9,6 +9,9 @@ export const developerTools = definePlugin({
                 version: '1.0.0',
                 apiVersion: 1,
                 capabilities: ['storage'],
+                keybindings: [
+                        { type: 'keybinding', id: 'uuid', key: 'Alt+Shift+u', action: 'uuid' },
+                ],
                 settings: [{ id: 'prefix', label: '结果前缀', type: 'text', default: 'UUID' }],
         },
         activate(context) {
@@ -42,19 +45,14 @@ export const developerTools = definePlugin({
                                         : [];
                         },
                 });
-                context.register({
-                        type: 'keybinding',
-                        id: 'uuid',
-                        key: 'Alt+Shift+u',
-                        action: 'uuid',
-                });
+
                 context.register({ type: 'theme', id: 'accent', tokens: { accent: '#b8c7ff' } });
                 context.register({
                         type: 'ui',
                         id: 'tools',
                         slot: 'toolbar',
                         title: '生成 UUID',
-                        text: 'Alt+Shift+u',
+                        text: '快捷键可在插件设置中修改',
                         action: 'uuid',
                 });
                 context.register({
