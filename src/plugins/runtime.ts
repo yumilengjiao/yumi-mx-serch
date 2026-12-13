@@ -63,7 +63,9 @@ export class PluginRuntime {
                 return [...this.#states.values()];
         }
         get contributions(): readonly OwnedContribution[] {
-                return [...this.#entries.values()];
+                return [...this.#entries.values()].filter(
+                        (entry) => this.#states.get(entry.pluginId)?.state === 'active',
+                );
         }
         get diagnostics(): readonly string[] {
                 return [...this.#diagnostics];
@@ -177,8 +179,10 @@ export class PluginRuntime {
                                 if (
                                         this.#scopes.get(id) === scope &&
                                         !scope.controller.signal.aborted
-                                )
+                                ) {
                                         this.#states.set(id, { id, state: 'active', message: '' });
+                                        this.#changed();
+                                }
                         } catch (error) {
                                 if (this.#scopes.get(id) === scope) {
                                         this.report(id, error);
@@ -188,6 +192,7 @@ export class PluginRuntime {
                                                 state: 'failed',
                                                 message: getErrorMessage(error),
                                         });
+                                        this.#changed();
                                 }
                         }
                 }
@@ -200,7 +205,7 @@ export class PluginRuntime {
                 if (this.#entries.has(key)) throw new Error(`重复贡献 ${value.id}`);
                 if (
                         value.type === 'keybinding' &&
-                        this.contributions.some(
+                        [...this.#entries.values()].some(
                                 (entry) =>
                                         entry.value.type === 'keybinding' &&
                                         normalizeKey(entry.value.key) === normalizeKey(value.key),
@@ -209,7 +214,7 @@ export class PluginRuntime {
                         throw new Error(`快捷键冲突 ${value.key}`);
                 if (
                         value.type === 'engine' &&
-                        this.contributions.some(
+                        [...this.#entries.values()].some(
                                 (entry) =>
                                         entry.value.type === 'engine' &&
                                         entry.value.engine.keyword === value.engine.keyword,

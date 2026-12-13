@@ -37,6 +37,8 @@ export function usePluginHost(): {
                                         next.dispose();
                                         return;
                                 }
+                                setRuntime(next);
+                                setError(snapshot.issues.join('；'));
                                 await next.start(
                                         bundledPlugins,
                                         snapshot.configuration,

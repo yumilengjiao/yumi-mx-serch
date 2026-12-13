@@ -114,6 +114,28 @@ describe('插件生命周期与贡献', () => {
                 ).resolves.toEqual({ message: 'hello' });
                 runtime.dispose();
         });
+        it('激活完成前不发布贡献，失败时不泄露部分注册', async () => {
+                const gate = Promise.withResolvers<void>();
+                const entered = Promise.withResolvers<void>();
+                const runtime = new PluginRuntime();
+                const task = runtime.start(
+                        [
+                                plugin(async (context) => {
+                                        context.register(action);
+                                        entered.resolve();
+                                        await gate.promise;
+                                }),
+                        ],
+                        { example: { enabled: true, settings: {} } },
+                        services,
+                );
+                await entered.promise;
+                expect(runtime.contributions).toEqual([]);
+                gate.resolve();
+                await task;
+                expect(runtime.contributions.map((entry) => entry.value.id)).toEqual(['hello']);
+                runtime.dispose();
+        });
         it('默认停用，不执行插件代码', async () => {
                 let activated = false;
                 const definition = plugin(() => {

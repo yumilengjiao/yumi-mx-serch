@@ -44,6 +44,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const inputRef = useRef<HTMLInputElement>(null);
         const listRef = useRef<HTMLUListElement>(null);
         const killBuffer = useRef('');
+        const actionController = useRef<AbortController | null>(null);
         const id = useId();
         const { runtime, revision, error: pluginError } = usePluginHost();
         const { settings, results, state } = useSearch(
@@ -58,6 +59,12 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const parsed = parseQuery(query, settings);
         const warnings = state.status === 'ready' ? state.data.warnings.join('；') : '';
 
+        useEffect(
+                () => () => {
+                        actionController.current?.abort();
+                },
+                [runtime],
+        );
         useEffect(() => {
                 inputRef.current?.focus();
         }, []);
@@ -68,6 +75,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         }, [activeIndex]);
 
         function updateQuery(value: string) {
+                actionController.current?.abort();
                 setQuery(value);
                 setSelected(0);
                 setError('');
@@ -78,6 +86,8 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 args: JsonValue = null
         ) {
                 if (!runtime || isOpening) return;
+                const controller = new AbortController();
+                actionController.current = controller;
                 setIsOpening(true);
                 setError('');
                 try {
@@ -86,15 +96,19 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 action,
                                 args,
                                 query,
-                                signal: new AbortController().signal,
+                                signal: controller.signal,
                         });
+                        if (controller.signal.aborted) return;
                         if (result?.query !== undefined) updateQuery(result.query);
                         if (result?.message) setMessage(result.message);
                         if (result?.close) onClose();
                 } catch (caught) {
-                        setError(getErrorMessage(caught));
+                        if (!controller.signal.aborted) setError(getErrorMessage(caught));
                 } finally {
-                        setIsOpening(false);
+                        if (actionController.current === controller) {
+                                actionController.current = null;
+                                setIsOpening(false);
+                        }
                 }
         }
         function executeSlot(pluginId: string, action: string) {
