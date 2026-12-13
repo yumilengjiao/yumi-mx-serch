@@ -3,7 +3,7 @@
         "manifest_version": 3,
         "name": "Yumi M-x Search",
         "description": "用 Emacs 风格的键盘操作搜索网络、标签页、书签与历史记录。",
-        "version": "0.1.0",
+        "version": "0.2.1",
         "minimum_chrome_version": "120",
         "icons": {
                 "16": "favicon/icon-16.png",
