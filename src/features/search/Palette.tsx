@@ -7,6 +7,8 @@ import type { PaletteResult as SearchResult } from '../../shared/results';
 import { PluginDiagnostics } from '../../plugins/PluginDiagnostics';
 import { usePluginHost } from '../../plugins/usePluginHost';
 import { matchPluginKey, pluginTheme, PluginSlots } from '../../plugins/slots';
+import { useAppearance } from '../appearance/store';
+import { appearanceStyle, getTheme } from '../appearance/themes';
 import type { JsonValue } from '../../plugins/api';
 import { useSearch } from './useSearch';
 import { usePaletteKeyboard } from './usePaletteKeyboard';
@@ -35,6 +37,8 @@ interface PaletteProps {
 }
 
 export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
+        const { appearance } = useAppearance();
+        const theme = getTheme(appearance);
         const [query, setQuery] = useState('');
         const [selected, setSelected] = useState(0);
         const [error, setError] = useState('');
@@ -262,15 +266,13 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         ref={paletteRef}
                         className="palette"
                         aria-label="Yumi 搜索面板"
-                        style={pluginTheme(runtime)}
+                        data-theme={theme.id}
+                        data-layout={theme.layout}
+                        style={{
+                                ...appearanceStyle(appearance),
+                                ...(appearance.theme === 'solid' ? {} : pluginTheme(runtime)),
+                        }}
                 >
-                        <header className="palette-heading">
-                                <span className="wordmark">
-                                        yumi<span className="wordmark-dot">.</span>
-                                </span>
-                                <span className="heading-description">每一次跳转，都在指尖</span>
-                                <span className="mode-badge">M-x search</span>
-                        </header>
                         <div className="input-row">
                                 <span className="prompt" aria-hidden="true">
                                         M-x
@@ -289,7 +291,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         spellCheck={false}
                                         maxLength={2048}
                                         value={query}
-                                        placeholder="输入 @ 选择引擎，或搜索、输入网址…"
+                                        placeholder="搜索，或输入 @ 选择引擎…"
                                         onChange={(event) => updateQuery(event.target.value)}
                                 />
                                 <button
@@ -300,7 +302,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         esc
                                 </button>
                         </div>
-                        <nav className="source-bar" aria-label="搜索范围">
+                        <nav className="source-bar" aria-label="搜索范围" hidden={!showHelp}>
                                 <button
                                         aria-pressed={
                                                 !parsed.source &&
@@ -352,16 +354,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 <span className="engine-name">{parsed.engine.name}</span>
                         </nav>
                         <PluginSlots runtime={runtime} slot="toolbar" execute={executeSlot} />
-                        <div className="results-heading">
-                                <span>
-                                        {parsed.engineSelection !== undefined
-                                                ? '选择搜索引擎'
-                                                : query
-                                                  ? '匹配结果'
-                                                  : '继续浏览'}
-                                </span>
-                                <span>{results.length} 项</span>
-                        </div>
+
                         <ul
                                 ref={listRef}
                                 id={`${id}-results`}
@@ -373,7 +366,6 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         </ul>
                         {results.length === 0 && (
                                 <div className="empty-state">
-                                        <span aria-hidden="true">⌕</span>
                                         <strong>
                                                 {parsed.engineSelection !== undefined
                                                         ? '没有匹配的搜索引擎'
@@ -396,7 +388,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         )}
                         <PluginSlots runtime={runtime} slot="preview" execute={executeSlot} />
                         <PluginSlots runtime={runtime} slot="status" execute={executeSlot} />
-                        <PluginDiagnostics runtime={runtime} />
+                        {showHelp && <PluginDiagnostics runtime={runtime} />}
                         {(message || pluginError) && (
                                 <p role="status" className="notice">
                                         {[message, pluginError].filter(Boolean).join('；')}
@@ -464,7 +456,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                         void openOptions();
                                                 }}
                                         >
-                                                设置
+                                                外观与设置
                                         </button>
                                 </div>
                         </footer>

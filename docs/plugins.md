@@ -67,7 +67,7 @@ export const clock = definePlugin({
 | `theme`      | 调整面板配色     | `tokens` 支持 `surface`、`accent`、`muted`、`border`，值为六位十六进制颜色                                |
 | `ui`         | 声明式界面插槽   | `slot` 支持 `toolbar`、`status`、`preview`；提供 `title`、`text` 和可选 `action` 按钮                     |
 
-界面插槽渲染文本，不接收 HTML、React 组件或任意 CSS。`preview` 当前是声明式静态插槽，不包含选中结果上下文。主题 token 按贡献顺序应用，后注册的同名 token 优先。
+界面插槽渲染文本，不接收 HTML、React 组件或任意 CSS。`preview` 当前是声明式静态插槽，不包含选中结果上下文。主题 token 按贡献顺序应用，后注册的同名 token 优先。普通内置外观允许插件覆盖这些 token；用户选择“纯色”时，优先使用用户的底色及自动适配的文字颜色，插件主题 token 不覆盖它。内置外观直接由应用提供，无需注册插件。
 
 快捷键使用至少一个 `Alt`、`Ctrl`、`Shift`、`Meta` 修饰键和一个字符，不支持按键序列及 `+` 字符。宿主编辑、导航和开关按键受保护；插件之间相同组合键冲突时后激活插件回滚。绑定仅在搜索输入框生效，无法覆盖浏览器或系统未派发给页面的保留快捷键。
 

@@ -6,6 +6,8 @@ import { parseSettings, defaultSettings } from './shared/settings';
 import { getErrorMessage, sendRequest } from './shared/messaging';
 import './styles.css';
 import './features/settings/options.css';
+import './features/appearance/themes.css';
+import './features/appearance/appearance.css';
 
 const mount = document.getElementById('root');
 if (!mount) throw new Error('缺少应用挂载节点');

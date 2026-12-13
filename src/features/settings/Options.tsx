@@ -8,6 +8,7 @@ import {
 import { extension } from '../../shared/extension-api';
 import { getErrorMessage, sendRequest } from '../../shared/messaging';
 import { PluginSettings } from '../../plugins/PluginSettings';
+import { AppearanceSettings } from '../appearance/AppearanceSettings';
 import { EngineRow } from './EngineRow';
 
 interface OptionsProps {
@@ -95,16 +96,10 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
         return (
                 <main className="options-shell">
                         <header className="options-header">
-                                <div>
-                                        <span className="wordmark">
-                                                yumi<span className="wordmark-dot">.</span>
-                                        </span>
-                                        <span className="settings-label">偏好设置</span>
-                                </div>
+                                <h1>设置</h1>
                                 <a href="index.html">返回搜索 ↗</a>
                         </header>
-                        <h1>让搜索，顺应你的习惯。</h1>
-                        <p className="lead">一个入口，连接你的搜索引擎与浏览足迹。</p>
+                        <AppearanceSettings />
                         <form action={saveAction}>
                                 <fieldset disabled={isPending} className="settings-fields">
                                         <section className="settings-section">

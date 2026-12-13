@@ -119,6 +119,40 @@ test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢�
         await expect.poll(() => page.evaluate(() => document.body.dataset.pageShortcut)).toBe('n');
 });
 
+test('网页面板在窄屏保持可用并实时同步纯色外观', async ({ page, worker, context, extensionId }) => {
+        await page.setViewportSize({ width: 360, height: 700 });
+        await page.route('https://local.yumi.test/**', (route) =>
+                route.fulfill({
+                        body: '<!doctype html><title>外观测试</title>',
+                        contentType: 'text/html',
+                }),
+        );
+        await page.goto('https://local.yumi.test/');
+        await worker.evaluate(async () => {
+                const [tab] = await chrome.tabs.query({ url: 'https://local.yumi.test/*' });
+                if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        files: ['src/content.js'],
+                });
+        });
+        const panel = page.getByRole('region', { name: 'Yumi 搜索面板' });
+        await expect(panel).toBeInViewport();
+        const options = await context.newPage();
+        await options.goto(`chrome-extension://${extensionId}/options.html`);
+        await options.getByRole('radio', { name: /纯色/ }).check();
+        await options.getByRole('textbox', { name: 'HEX 颜色' }).fill('#284b63');
+        await options.getByRole('button', { name: '保存外观' }).click();
+        await expect(panel).toHaveCSS('background-color', 'rgb(40, 75, 99)');
+        await expect(panel).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await page.getByRole('combobox').fill('@');
+        await expect(page.getByRole('option')).toHaveCount(5);
+        await expect(page.getByRole('button', { name: '外观与设置' })).toBeInViewport();
+        await expect
+                .poll(() => panel.evaluate((element) => element.scrollWidth <= element.clientWidth))
+                .toBe(true);
+});
+
 test('网页注入面板并在关闭及重复注入后恢复原有焦点', async ({ page, worker }) => {
         await page.route('https://local.yumi.test/**', (route) =>
                 route.fulfill({

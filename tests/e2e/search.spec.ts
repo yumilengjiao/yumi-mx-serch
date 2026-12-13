@@ -11,7 +11,9 @@ test('弹窗在极窄初始视口仍提供完整的内容宽度', async ({ page,
                 .poll(() => page.evaluate(() => document.body.scrollWidth))
                 .toBeGreaterThanOrEqual(600);
         await page.setViewportSize({ width: 700, height: 600 });
-        await expect(page.getByRole('button', { name: '设置', exact: true })).toBeInViewport();
+        await expect(
+                page.getByRole('button', { name: '外观与设置', exact: true }),
+        ).toBeInViewport();
         await expect(page.getByRole('combobox')).toBeInViewport();
 });
 

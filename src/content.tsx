@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Palette } from './features/search/Palette';
 import { searchGateway } from './features/search/gateway';
 import styles from './styles.css?inline';
+import themeStyles from './features/appearance/themes.css?inline';
 
 const existing = document.querySelector('[data-yumi-mx-root]');
 if (existing) {
@@ -14,7 +15,7 @@ if (existing) {
         host.dataset.extensionRoot = '';
         const shadow = host.attachShadow({ mode: 'open' });
         const stylesheet = document.createElement('style');
-        stylesheet.textContent = styles;
+        stylesheet.textContent = styles + themeStyles;
         const dialog = document.createElement('dialog');
         dialog.className = 'overlay';
         dialog.setAttribute('aria-label', 'Yumi 搜索');
