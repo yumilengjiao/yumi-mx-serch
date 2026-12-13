@@ -6,15 +6,21 @@ test('弹窗在极窄初始视口仍提供完整的内容宽度', async ({ page,
         const palette = page.getByRole('region', { name: 'Yumi 搜索面板' });
         await expect
                 .poll(async () => (await palette.boundingBox())?.width ?? 0)
-                .toBeGreaterThanOrEqual(600);
+                .toBeGreaterThanOrEqual(750);
         await expect
                 .poll(() => page.evaluate(() => document.body.scrollWidth))
-                .toBeGreaterThanOrEqual(600);
-        await page.setViewportSize({ width: 700, height: 600 });
-        await expect(
-                page.getByRole('button', { name: '外观与设置', exact: true }),
-        ).toBeInViewport();
-        await expect(page.getByRole('combobox')).toBeInViewport();
+                .toBeGreaterThanOrEqual(750);
+        await page.setViewportSize({ width: 780, height: 600 });
+        const input = page.getByRole('combobox');
+        await expect(input).toHaveCSS('font-size', '18px');
+        await input.fill('@');
+        await expect(page.getByRole('option')).toHaveCount(5);
+        await expect(page.getByRole('option').last()).toBeInViewport({ ratio: 1 });
+        await expect(palette.locator('.result-copy strong').first()).toHaveCSS('font-size', '16px');
+        await expect(page.getByRole('button', { name: '外观与设置', exact: true })).toBeInViewport({
+                ratio: 1,
+        });
+        await expect(input).toBeInViewport({ ratio: 1 });
 });
 
 test('弹窗通过 Emacs 剪切恢复输入并切换引擎', async ({ page, extensionId }) => {
