@@ -1,12 +1,12 @@
 # npm 发布
 
-npm 包 `yumi-mx-search` 用于分发预构建的浏览器扩展，不提供 JavaScript 库入口或 CLI。浏览器不会因为 npm 安装而自动加载扩展。使用方法见 README。
+npm 包 `yumi-mx-search` 用于分发预构建的浏览器扩展。运行 `npm install yumi-mx-search` 后，按 README 的安装步骤加载 `node_modules/yumi-mx-search/dist/` 下对应浏览器的构建产物。
 
 ## 包内容
 
-`package.json` 的 `files` 白名单只包含 `dist/chromium/`、`dist/firefox/`、`docs/` 和第三方许可声明；npm 自动附带 README 与包元数据。源码、测试、开发工具和本地资源不在发布范围内。
+`package.json` 的 `files` 白名单只包含 `dist/chromium/`、`dist/firefox/`、`docs/` 和第三方许可声明；npm 自动附带 README、LICENSE 与包元数据。源码、测试、开发工具和本地资源不在发布范围内。
 
-项目代码目前标记为 `UNLICENSED`，未授予开源许可。若准备以开源许可证分发，应先确定许可证、添加相应许可文件并更新 `package.json`。构建中包含的 React、React DOM 和 Scheduler 许可保留在 `THIRD_PARTY_NOTICES.md`。
+项目采用 [Apache License 2.0](../LICENSE)。构建中包含的 React、React DOM 和 Scheduler 许可见 [第三方许可声明](../THIRD_PARTY_NOTICES.md)。
 
 ## 本地准备
 

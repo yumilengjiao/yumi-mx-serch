@@ -2,7 +2,7 @@
         "name": "yumi-mx-search",
         "version": "0.1.0",
         "description": "Emacs-style browser search with configurable engines, built-in themes and keyboard navigation for Chromium and Firefox.",
-        "license": "UNLICENSED",
+        "license": "Apache-2.0",
         "repository": {
                 "type": "git",
                 "url": "git+https://github.com/yumilengjiao/yumi-mx-serch.git"
