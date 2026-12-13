@@ -11,6 +11,21 @@ const tab: BrowserItem = {
 };
 
 describe('搜索查询', () => {
+        it('旧设置默认在新标签页搜索，网址打开方式保持独立', () => {
+                const legacy = {
+                        ...defaultSettings,
+                        searchInNewTab: undefined,
+                        openInNewTab: false,
+                };
+                expect(parseSettings(legacy)).toMatchObject({
+                        searchInNewTab: true,
+                        openInNewTab: false,
+                });
+                expect(
+                        parseSettings({ ...legacy, searchInNewTab: false, openInNewTab: true }),
+                ).toMatchObject({ searchInNewTab: false, openInNewTab: true });
+                expect(() => parseSettings({ ...legacy, searchInNewTab: 'false' })).toThrow();
+        });
         it('通过关键字选择引擎并编码中文和特殊字符', () => {
                 const parsed = parseQuery('gh 中文 & react', defaultSettings);
                 expect(buildSearchUrl(parsed.engine, parsed.text)).toBe(

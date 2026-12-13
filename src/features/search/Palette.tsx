@@ -120,7 +120,8 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         function executeSlot(pluginId: string, action: string) {
                 void executePlugin(pluginId, action);
         }
-        async function openResult(result: SearchResult, newTab: boolean) {
+        const searchTarget = settings.searchInNewTab ? '新标签页' : '当前标签页';
+        async function openResult(result: SearchResult, forceNewTab = false) {
                 if (result.kind === 'action') {
                         await executePlugin(
                                 result.pluginId,
@@ -138,7 +139,11 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 setIsOpening(true);
                 setError('');
                 try {
-                        await gateway.open(result, result.kind === 'search' || newTab);
+                        const newTab =
+                                result.kind === 'search'
+                                        ? settings.searchInNewTab
+                                        : settings.openInNewTab;
+                        await gateway.open(result, forceNewTab || newTab);
                         onClose();
                 } catch (caught) {
                         setError(getErrorMessage(caught));
@@ -202,7 +207,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 }
                 if (id === 'submit') {
                         event.preventDefault();
-                        if (active) void openResult(active, settings.openInNewTab);
+                        if (active) void openResult(active);
                         return;
                 }
                 if (id === 'complete' || id === 'engine') {
@@ -243,7 +248,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         aria-selected={index === activeIndex}
                         onPointerMove={() => setSelected(index)}
                         onClick={() => {
-                                void openResult(result, settings.openInNewTab);
+                                void openResult(result);
                         }}
                 >
                         <span className={`result-icon ${result.kind}`} aria-hidden="true">
@@ -380,7 +385,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                         ? '输入 @ 查看全部引擎，或在设置中添加。'
                                                         : parsed.hasExplicitEngine
                                                           ? keys.submit
-                                                                  ? `按 ${keys.submit} 在新标签页搜索。`
+                                                                  ? `按 ${keys.submit} 在${searchTarget}搜索。`
                                                                   : '点击候选搜索。'
                                                           : parsed.source
                                                             ? '没有匹配结果。书签和历史记录需要在设置中授权。'
@@ -443,13 +448,19 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         {active?.kind === 'engine'
                                                 ? '确认引擎'
                                                 : active?.kind === 'search'
-                                                  ? '新标签页搜索'
+                                                  ? `${searchTarget}搜索`
                                                   : '打开'}{' '}
-                                        {keys.newTab && (
-                                                <>
-                                                        <kbd>{keys.newTab}</kbd> 新标签页
-                                                </>
-                                        )}
+                                        {keys.newTab &&
+                                                active?.kind !== 'engine' &&
+                                                active?.kind !== 'action' &&
+                                                !(
+                                                        active?.kind === 'search' &&
+                                                        settings.searchInNewTab
+                                                ) && (
+                                                        <>
+                                                                <kbd>{keys.newTab}</kbd> 新标签页
+                                                        </>
+                                                )}
                                 </span>
                                 <div>
                                         <button

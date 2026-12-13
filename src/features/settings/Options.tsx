@@ -33,6 +33,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                         },
                                 });
                                 await sendRequest({ type: 'settings:save', settings: next });
+                                setSettings(next);
                                 return '设置已保存。';
                         } catch (error) {
                                 return getErrorMessage(error);
@@ -218,8 +219,34 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                         <section className="settings-section">
                                                 <h2>打开方式</h2>
                                                 <label className="toggle-row">
+                                                        网络搜索结果
+                                                        <select
+                                                                value={
+                                                                        settings.searchInNewTab
+                                                                                ? 'new'
+                                                                                : 'current'
+                                                                }
+                                                                onChange={(event) =>
+                                                                        setSettings({
+                                                                                ...settings,
+                                                                                searchInNewTab:
+                                                                                        event.target
+                                                                                                .value ===
+                                                                                        'new',
+                                                                        })
+                                                                }
+                                                        >
+                                                                <option value="new">
+                                                                        新标签页
+                                                                </option>
+                                                                <option value="current">
+                                                                        当前标签页
+                                                                </option>
+                                                        </select>
+                                                </label>
+                                                <label className="toggle-row">
                                                         <span>
-                                                                网址和浏览记录默认在新标签页打开{' '}
+                                                                网址、书签和历史记录默认在新标签页打开{' '}
                                                                 <small>
                                                                         {settings.shortcuts
                                                                                 .newTab &&

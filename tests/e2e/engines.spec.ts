@@ -74,6 +74,65 @@ test('选择引擎后 Enter 新建搜索标签页并保留原页面', async ({ p
         }
 });
 
+test('当前标签页偏好持久化，点击与回车遵循设置，Alt+Enter 可临时新建', async ({
+        page,
+        worker,
+        context,
+        extensionId,
+}) => {
+        const original = 'https://local.yumi.test/original';
+        const target = 'https://local.yumi.test/find?q=';
+        await worker.evaluate(async (settings) => chrome.storage.local.set({ settings }), {
+                ...defaultSettings,
+                engines: defaultSettings.engines.map((engine) => ({
+                        ...engine,
+                        template: `${target}{query}`,
+                })),
+        });
+        await page.goto(`chrome-extension://${extensionId}/options.html`);
+        const choice = page.getByRole('combobox', { name: '网络搜索结果' });
+        await expect(choice).toHaveValue('new');
+        await choice.selectOption('current');
+        await page.getByRole('checkbox', { name: /网址、书签/ }).check();
+        await page.getByRole('button', { name: '保存设置', exact: true }).click();
+        await expect(page.getByText('设置已保存。')).toBeVisible();
+        await page.reload();
+        await expect(choice).toHaveValue('current');
+        await context.route('https://local.yumi.test/**', (route) =>
+                route.fulfill({ body: '<title>Local</title>', contentType: 'text/html' }),
+        );
+        const pages = context.pages();
+        for (const method of ['click', 'Enter', 'Alt+Enter']) {
+                await page.goto(original);
+                await worker.evaluate(async () => {
+                        const [tab] = await chrome.tabs.query({
+                                url: 'https://local.yumi.test/original',
+                        });
+                        if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                        await chrome.scripting.executeScript({
+                                target: { tabId: tab.id },
+                                files: ['src/content.js'],
+                        });
+                });
+                const input = page.getByRole('combobox');
+                await input.fill(method === 'click' ? 'sample' : '@gh sample');
+                const option = page.getByRole('option', { name: /使用 .* 搜索/ });
+                await expect(option).toBeVisible();
+                await expect(page.getByText(/当前标签页搜索/)).toBeVisible();
+                if (method === 'Alt+Enter') {
+                        const opened = context.waitForEvent('page');
+                        await input.press(method);
+                        await expect(await opened).toHaveURL(`${target}sample`);
+                        await expect(page).toHaveURL(original);
+                } else {
+                        if (method === 'click') await option.click();
+                        else await input.press(method);
+                        await expect(page).toHaveURL(`${target}sample`);
+                        expect(context.pages()).toEqual(pages);
+                }
+        }
+});
+
 for (const key of ['Tab', 'Enter']) {
         test(`引擎候选支持 ${key} 确认且不会发起空搜索`, async ({ page, context, extensionId }) => {
                 await page.goto(`chrome-extension://${extensionId}/index.html`);
