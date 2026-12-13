@@ -1,111 +1,37 @@
-# Yumi M-x Search
+<p align="center">
+        <img src="public/favicon/icon-128.png" width="112" alt="Yumi M-x Search" />
+</p>
 
-使用 Emacs 风格键盘操作搜索网络、标签页、书签与历史记录的浏览器扩展。技术栈为 pnpm + React + TypeScript + Vite，使用 CRXJS 构建 Manifest V3 扩展。
+<h1 align="center">Yumi M-x Search</h1>
 
-提供网页内搜索面板、工具栏弹窗和搜索引擎设置页。扩展不会替换浏览器原生地址栏；当前候选来自本地浏览器数据，不请求搜索引擎的在线联想接口。
+<p align="center">一个 Emacs 风格的浏览器扩展，用同一个搜索框搜索网络、标签页、书签和历史记录。</p>
 
-## 从 npm 获取预构建扩展
+<p align="center">
+        <img src="https://img.shields.io/badge/Browser-Chromium%20%7C%20Firefox-69b5f8?style=for-the-badge" alt="Chromium 和 Firefox" />
+        <img src="https://img.shields.io/badge/Language-TypeScript-ff79a8?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" />
+        <img src="https://img.shields.io/badge/UI-React%20%2B%20Vite-ffe083?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React 和 Vite" />
+</p>
 
-```sh
-npm install yumi-mx-search
-```
+![Yumi M-x Search 在 GitHub 页面中央显示搜索面板，背景为模糊的网页](docs/images/search-panel.png)
 
-安装后，Chromium 加载 `node_modules/yumi-mx-search/dist/chromium/`；Firefox 临时加载 `node_modules/yumi-mx-search/dist/firefox/manifest.json`。npm 包提供已经构建的浏览器文件，不是 JavaScript 库或命令行程序；安装后仍需手动在浏览器扩展管理页加载。Firefox 临时安装会在浏览器重启后移除。
+## 下载与安装
 
-npm 包不包含开发源码；修改和开发请克隆仓库。发布流程见 [npm 发布说明](docs/npm-publishing.md)，第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。项目自身目前标记为 `UNLICENSED`，尚未授予开源许可。
+下载并解压 [GitHub Releases](https://github.com/yumilengjiao/yumi-mx-serch/releases) 中对应浏览器的扩展包。
 
-## 从源码安装与构建
+- [Chromium / Chrome / Edge](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-chromium.zip) · 在扩展管理页开启开发者模式，加载解压后的目录。
+- [Firefox](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-firefox.zip) · 在 `about:debugging#/runtime/this-firefox` 点击「临时载入附加组件」，选择解压目录中的 `manifest.json`。重启后需重新加载。
+
+## 开发与构建
+
+使用 Node.js 26 和 pnpm 12，在项目根目录运行以下命令。
 
 ```sh
 pnpm install
 pnpm build:all
 ```
 
-- Chromium / Chrome / Edge：在扩展管理页开启开发者模式，加载 `dist/chromium/`。Chrome 地址为 `chrome://extensions`。
-- Firefox：在 `about:debugging#/runtime/this-firefox` 点击“临时载入附加组件”，选择 `dist/firefox/manifest.json`。临时安装会在浏览器重启后移除。
+构建产物位于 `dist/chromium/` 和 `dist/firefox/`。本地开发运行 `pnpm dev`（Chromium）或 `pnpm dev:firefox`（Firefox）。
 
-开发时执行 `pnpm dev`（Chromium）或 `pnpm dev:firefox`（Firefox），加载对应产物目录并保持 Vite 运行。正式构建不需要开发服务器。
+## 许可证
 
-Firefox 使用独立后台脚本配置和原生 Promise API；当前环境已验证双浏览器构建与 Chromium 运行，尚未完成 Firefox 实机验证。暂定 Firefox ID 为 `yumi-mx-search@example.com`，首次提交到 Firefox 商店前应确定最终 ID。
-
-## 使用
-
-在普通网页按 `Alt+X`，搜索面板会浮在当前页面中央，半透明蒙版会模糊背景。按 `Esc`、`Ctrl+G` 或再次按 `Alt+X` 可关闭面板并恢复原有焦点。呼出面板不会新开标签页或窗口。
-
-在 Chromium 内置新标签页按 `Alt+X`，搜索框会显示在工具栏扩展图标旁，当前标签页和窗口保持不变。若浏览器版本不支持自动打开弹窗，或当前网页禁止注入，可点击工具栏图标使用搜索。快捷键冲突时可在浏览器扩展快捷键管理中修改。
-
-| 输入示例                                       | 行为                                        |
-| ---------------------------------------------- | ------------------------------------------- |
-| `react`                                        | 使用默认引擎搜索，同时显示匹配的浏览器数据  |
-| `@`                                            | 列出搜索引擎，用方向键或 Alt+n / Alt+p 选择 |
-| `@gh react`                                    | 使用 GitHub 搜索                            |
-| `@g 中文` / `@b 中文` / `@d 中文` / `@bd 中文` | 使用 Google / Bing / DuckDuckGo / 百度      |
-| `% 项目`                                       | 只查找已打开的标签页                        |
-| `* 文档`                                       | 只查找书签                                  |
-| `# 昨天`                                       | 只查找历史记录                              |
-| `example.com`                                  | 提供直接打开网址的候选                      |
-
-输入 `@` 后可按引擎名称或关键字筛选，按空格、Tab、Enter 或点击候选确认，再输入搜索词。输入完整的 `@gh 搜索词` 也可以。搜索结果按 Enter 始终在新标签页打开；只有引擎、没有搜索词时不会打开页面。原有 `gh 搜索词` 写法仍然可用。标签页筛选前缀改为 `%`。
-
-设置页支持新增、编辑、删除引擎和选择默认引擎。搜索地址须为含 `{query}` 的 HTTP(S) 地址，例如 `https://example.com/search?q={query}`；关键字必须唯一。修改后点击“保存设置”。
-
-## 外观
-
-点击面板底部的“外观与设置”，可选择星屿、雾凇、深航、墨紫、极光、晴空、霓虹、桃笺、流银、素纸十种内置样式，或使用“纯色”自定义背景。所有样式保持输入栏、候选列表和底部操作提示的紧凑布局；设置页使用统一样式。
-
-纯色编辑器支持拖动色环、调整饱和度与明度、输入六位 HEX 颜色。聚焦色环后，方向键微调色相，Shift 加速，Home / End 跳到色环起点或末端。文字颜色随底色明暗自动调整。修改先在设置页预览，点击“保存外观”后持久化，并同步到已打开的搜索面板。
-
-## 插件
-
-支持随扩展构建的可信 TypeScript 插件，默认停用。开发者可注册命令、搜索候选、输入转换、结果处理、快捷键、搜索引擎、主题和界面插槽，并通过宿主服务访问声明的能力。接入方式和 API 契约见 [插件开发文档](docs/plugins.md)。
-
-设置页的“插件”区域提供启停与配置，保存后已打开面板会自动更新。启用“开发者工具示例”后，输入 `uuid` 或 `> uuid` 可生成 UUID，也可在搜索输入框按 `Alt+Shift+u`。输入 `>` 列出所有已启用插件的动作。
-
-当前不支持远程安装插件；插件 API 不是安全沙箱，只接入可信代码。插件声明不会自动获得浏览器可选权限或站点访问权限。
-
-## 快捷键
-
-`C` 表示 Ctrl，`M` 表示 Alt。面板内支持：
-
-| 按键                         | 行为                                          |
-| ---------------------------- | --------------------------------------------- |
-| `M-n` / `M-p`、方向下 / 上   | 选择下一个 / 上一个结果                       |
-| `Enter` / `Alt+Enter`        | 搜索新建标签页；其他结果按配置 / 新标签页打开 |
-| `Tab`                        | 确认引擎候选或将当前网址候选补全到输入框      |
-| `Escape` / `C-g`             | 关闭面板                                      |
-| `C-a` / `C-e`                | 移至行首 / 行尾                               |
-| `C-b` / `C-f`                | 前移 / 后移一个字符                           |
-| `M-b` / `M-f`                | 前移 / 后移一个词                             |
-| `C-h` / `C-d`                | 删除前一个 / 后一个字符                       |
-| `C-k` / `C-u`                | 剪切至行尾 / 行首                             |
-| `C-w`、`M-Backspace` / `M-d` | 剪切前一个 / 后一个词                         |
-| `C-y`                        | 恢复最近一次剪切内容                          |
-
-剪切缓冲区仅属于当前面板，不读写系统剪贴板。中文输入法组词期间不处理面板快捷键。
-
-焦点位于面板内时，面板在窗口捕获阶段统一隔离 `keydown`、`keypress`、`keyup`，避免按键继续触发网页的快捷键。隔离不依赖具体按键列表；所有命令通过同一入口处理，仅匹配到命令时取消默认行为，保留正常输入、输入法和 Tab 焦点切换。关闭后移除监听。浏览器或系统保留、不向页面下发的组合键（例如某些环境中的 Ctrl+N）无法由扩展覆盖，选择候选时可改用方向键。网页更早注册的窗口捕获监听也可能影响处理顺序。
-
-## 权限与数据
-
-- `storage`：在本机保存引擎、偏好设置、插件配置和插件数据。
-- `tabs`：读取已打开标签页的标题和网址，并切换标签页。
-- `activeTab`、`scripting`：用户触发后向当前页面注入搜索面板。
-- `bookmarks`、`history`：可选权限，在设置页分别授权或撤销；关闭搜索来源不会自动撤销权限。
-
-浏览器候选在本地读取和匹配。选择网络搜索时，搜索词会放入配置的搜索引擎 URL 并打开该网址。历史候选最多读取 100 条，空查询最近书签最多 50 条，最终结果最多显示 40 项。只支持打开不含用户名或密码的 HTTP(S) 地址。
-
-## 开发检查
-
-```sh
-pnpm check
-pnpm build:firefox
-pnpm test:e2e
-```
-
-端到端测试默认使用 `/usr/bin/chromium`；其他安装位置通过 `CHROMIUM_PATH` 指定。运行前先生成 `dist/chromium/`。每个测试使用独立临时浏览器配置，不读取日常浏览数据。
-
-网页注入测试复制构建产物，并仅为本地测试域增加权限；正式产物没有该权限。测试验证面板注入、关闭、重复注入和焦点恢复，不覆盖操作系统级 `Alt+X` 命令派发。该快捷键、真实权限确认弹窗和 Firefox 运行仍需有界面浏览器验证。
-
-构建可能出现 CRXJS 的 `inlineDynamicImports` 被 `codeSplitting: false` 忽略提示；当前构建成功，生成的独立网页脚本已通过 Chromium 注入测试。
-
-依赖版本和架构决策见 [docs/architecture.md](docs/architecture.md)，格式要求见 [docs/coding-style.md](docs/coding-style.md)。每个模块验证后独立提交；手写代码使用 8 空格缩进，每个代码文件不超过 600 行。
+本项目采用 [Apache License 2.0](LICENSE)。
