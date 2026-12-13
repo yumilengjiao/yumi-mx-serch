@@ -11,7 +11,24 @@ const tab: BrowserItem = {
 };
 
 describe('搜索查询', () => {
-        it('旧设置默认在新标签页搜索，网址打开方式保持独立', () => {
+        it('旧设置下直接访问网址默认新建标签页，独立于搜索和书签偏好', () => {
+                const legacy = {
+                        ...defaultSettings,
+                        urlInNewTab: undefined,
+                        searchInNewTab: false,
+                        openInNewTab: false,
+                };
+                expect(parseSettings(legacy)).toMatchObject({
+                        urlInNewTab: true,
+                        searchInNewTab: false,
+                        openInNewTab: false,
+                });
+                expect(parseSettings({ ...defaultSettings, urlInNewTab: false }).urlInNewTab).toBe(
+                        false,
+                );
+                expect(() => parseSettings({ ...legacy, urlInNewTab: 'false' })).toThrow();
+        });
+        it('旧设置默认在新标签页搜索，书签打开方式保持独立', () => {
                 const legacy = {
                         ...defaultSettings,
                         searchInNewTab: undefined,

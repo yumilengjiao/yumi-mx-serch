@@ -93,7 +93,7 @@ test('当前标签页偏好持久化，点击与回车遵循设置，Alt+Enter �
         const choice = page.getByRole('combobox', { name: '网络搜索结果' });
         await expect(choice).toHaveValue('new');
         await choice.selectOption('current');
-        await page.getByRole('checkbox', { name: /网址、书签/ }).check();
+        await page.getByRole('checkbox', { name: /书签和历史记录默认/ }).check();
         await page.getByRole('button', { name: '保存设置', exact: true }).click();
         await expect(page.getByText('设置已保存。')).toBeVisible();
         await page.reload();
@@ -131,6 +131,62 @@ test('当前标签页偏好持久化，点击与回车遵循设置，Alt+Enter �
                         expect(context.pages()).toEqual(pages);
                 }
         }
+});
+
+test('直接访问网址默认新建标签页，保留原网页并允许改为当前页', async ({
+        page,
+        context,
+        worker,
+        extensionId,
+}) => {
+        const original = 'https://local.yumi.test/original';
+        const target = 'https://local.yumi.test/docs?q=tab#intro';
+        await context.route('https://local.yumi.test/**', (route) =>
+                route.fulfill({ body: '<title>Local</title>', contentType: 'text/html' }),
+        );
+        await page.goto(original);
+        const input = page.getByRole('combobox');
+        const direct = page.getByRole('option', { name: /直接打开网址/ });
+        async function enterUrl(value: string) {
+                await worker.evaluate(async () => {
+                        const [tab] = await chrome.tabs.query({
+                                url: 'https://local.yumi.test/original',
+                        });
+                        if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                        await chrome.scripting.executeScript({
+                                target: { tabId: tab.id },
+                                files: ['src/content.js'],
+                        });
+                });
+                await input.fill(value);
+                await expect(direct).toHaveAttribute('aria-selected', 'true');
+        }
+        for (const method of ['Enter', 'click']) {
+                await enterUrl(method === 'Enter' ? target : target.replace('https://', ''));
+                const opened = context.waitForEvent('page');
+                if (method === 'Enter') await input.press('Enter');
+                else await direct.click();
+                const result = await opened;
+                await expect(result).toHaveURL(target);
+                await expect(input).toHaveCount(0);
+                await expect(page).toHaveURL(original);
+                await result.close();
+        }
+        const settings = await context.newPage();
+        await settings.goto(`chrome-extension://${extensionId}/options.html`);
+        const preference = settings.getByRole('checkbox', { name: /直接访问网址/ });
+        await expect(preference).toBeChecked();
+        await preference.uncheck();
+        await settings.getByRole('button', { name: '保存设置', exact: true }).click();
+        await expect(settings.getByText('设置已保存。')).toBeVisible();
+        await settings.reload();
+        await expect(preference).not.toBeChecked();
+        await settings.close();
+        const pages = context.pages();
+        await enterUrl(target);
+        await input.press('Enter');
+        await expect(page).toHaveURL(target);
+        expect(context.pages()).toEqual(pages);
 });
 
 for (const key of ['Tab', 'Enter']) {

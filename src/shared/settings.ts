@@ -12,6 +12,7 @@ export interface Settings {
         readonly engines: readonly SearchEngine[];
         readonly defaultEngineId: string;
         readonly searchInNewTab: boolean;
+        readonly urlInNewTab: boolean;
         readonly openInNewTab: boolean;
         readonly shortcuts: KeyboardShortcuts;
         readonly sources: {
@@ -57,6 +58,7 @@ export const defaultSettings: Settings = {
         ],
         defaultEngineId: 'google',
         searchInNewTab: true,
+        urlInNewTab: true,
         openInNewTab: false,
         shortcuts: defaultShortcuts,
         sources: { tabs: true, bookmarks: true, history: true },
@@ -102,6 +104,7 @@ export function parseSettings(value: unknown): Settings {
                 !value.engines.every(isEngine) ||
                 typeof value.defaultEngineId !== 'string' ||
                 (value.searchInNewTab !== undefined && typeof value.searchInNewTab !== 'boolean') ||
+                (value.urlInNewTab !== undefined && typeof value.urlInNewTab !== 'boolean') ||
                 typeof value.openInNewTab !== 'boolean' ||
                 !isRecord(value.sources) ||
                 typeof value.sources.tabs !== 'boolean' ||
@@ -125,6 +128,7 @@ export function parseSettings(value: unknown): Settings {
                 engines,
                 defaultEngineId: value.defaultEngineId,
                 searchInNewTab: value.searchInNewTab ?? true,
+                urlInNewTab: value.urlInNewTab ?? defaultSettings.urlInNewTab,
                 openInNewTab: value.openInNewTab,
                 shortcuts: parseShortcuts(value.shortcuts),
                 sources: {

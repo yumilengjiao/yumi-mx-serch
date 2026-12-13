@@ -25,6 +25,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                         try {
                                 const next = parseSettings({
                                         ...settings,
+                                        urlInNewTab: data.has('urlInNewTab'),
                                         openInNewTab: data.has('openInNewTab'),
                                         sources: {
                                                 tabs: data.has('tabs'),
@@ -245,8 +246,18 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                         </select>
                                                 </label>
                                                 <label className="toggle-row">
+                                                        直接访问网址时默认在新标签页打开
+                                                        <input
+                                                                type="checkbox"
+                                                                name="urlInNewTab"
+                                                                defaultChecked={
+                                                                        settings.urlInNewTab
+                                                                }
+                                                        />
+                                                </label>
+                                                <label className="toggle-row">
                                                         <span>
-                                                                网址、书签和历史记录默认在新标签页打开{' '}
+                                                                书签和历史记录默认在新标签页打开{' '}
                                                                 <small>
                                                                         {settings.shortcuts
                                                                                 .newTab &&

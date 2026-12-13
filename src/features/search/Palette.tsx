@@ -121,6 +121,11 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 void executePlugin(pluginId, action);
         }
         const searchTarget = settings.searchInNewTab ? '新标签页' : '当前标签页';
+        function opensInNewTab(kind: SearchResult['kind']) {
+                if (kind === 'search') return settings.searchInNewTab;
+                if (kind === 'url') return settings.urlInNewTab;
+                return settings.openInNewTab;
+        }
         async function openResult(result: SearchResult, forceNewTab = false) {
                 if (result.kind === 'action') {
                         await executePlugin(
@@ -139,11 +144,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 setIsOpening(true);
                 setError('');
                 try {
-                        const newTab =
-                                result.kind === 'search'
-                                        ? settings.searchInNewTab
-                                        : settings.openInNewTab;
-                        await gateway.open(result, forceNewTab || newTab);
+                        await gateway.open(result, forceNewTab || opensInNewTab(result.kind));
                         onClose();
                 } catch (caught) {
                         setError(getErrorMessage(caught));
@@ -490,14 +491,16 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                 ? '确认引擎'
                                                 : active?.kind === 'search'
                                                   ? `${searchTarget}搜索`
-                                                  : '打开'}{' '}
+                                                  : active?.kind === 'url'
+                                                    ? settings.urlInNewTab
+                                                            ? '新标签页打开'
+                                                            : '当前标签页打开'
+                                                    : '打开'}{' '}
                                         {keys.newTab &&
-                                                active?.kind !== 'engine' &&
-                                                active?.kind !== 'action' &&
-                                                !(
-                                                        active?.kind === 'search' &&
-                                                        settings.searchInNewTab
-                                                ) && (
+                                                active &&
+                                                active.kind !== 'engine' &&
+                                                active.kind !== 'action' &&
+                                                !opensInNewTab(active.kind) && (
                                                         <>
                                                                 <kbd>{keys.newTab}</kbd> 新标签页
                                                         </>
