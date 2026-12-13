@@ -53,7 +53,8 @@ export const clock = definePlugin({
 - 当前支持 `apiVersion: 1`；插件版本使用 `1.0.0` 这样的三段数字。
 - `settings` 声明字段的 `id`、`label`、`type` 和 `default`，支持 `text`、`boolean`、`number`。字符串最多 2048 字符，数字须有限。
 - `context.settings` 是本次激活的配置快照。保存配置后，已打开面板释放旧运行时并重新激活启用的插件。
-- 新插件默认停用。停用保留配置和插件数据；不提供数据迁移或自动卸载清理。
+- 可选 `dependencies` 是插件 ID 到最低三段数字版本的映射，例如 `{ base: '1.2.0' }`。宿主按依赖顺序激活；缺失、循环、版本不足或未启用的依赖会阻塞消费者，不自动替用户启用依赖。停用依赖时先释放消费者。
+- 新插件默认停用。停用保留配置和插件数据。设置页可以恢复默认配置并停用，保存后生效；配置损坏时仅对应插件安全停用，读取过程不覆盖原数据。
 
 ## 贡献类型
 
@@ -85,7 +86,9 @@ export const clock = definePlugin({
 
 `>` 进入命令模式，按插件 ID、动作 ID 和标题过滤，只显示动作，不调用 Provider。以 `@`、`%`、`*`、`#` 开头的输入也不调用 Provider。Provider 候选通过动作执行；打开地址应在动作中调用 `context.services.browser.open()`。
 
-`invocation` 包含当前查询和任务 `signal`。同一插件可以用 `context.execute(action, args)` 组合动作；这种内部调用的查询为空，调用者可自行在 JSON 参数中传递所需信息。未提供跨插件动作调用。
+`invocation` 包含当前查询和任务 `signal`。同一插件可以用 `context.execute(action, args, invocation)` 组合动作并传递查询与取消信号；省略第三个参数时查询为空。未提供跨插件动作调用。
+
+动作可声明 `validateArgs(args)`，所有入口都在执行前调用它。该函数返回校验或规范化后的 JSON，抛错会阻止动作执行。
 
 每个异步回调默认有 5 秒期限；查询变化、插件停用或面板关闭会取消对应等待。转换、Provider 或管线失败会记录诊断并保留其他来源；动作错误显示在面板中。诊断最多保留 30 条，不持久化。
 
@@ -124,4 +127,8 @@ export const clock = definePlugin({
 
 插件与宿主一起构建、运行，API 能力声明用于约束服务调用和审查行为，**不是隔离恶意代码的安全沙箱**。可信插件仍可能直接访问所在 JavaScript 环境；因此只接入审查过的代码，不使用 `eval` 或下载并执行远程脚本。
 
-扩展点保持框架无关，React 只负责宿主显示和设置表单。测试可以直接创建 `PluginRuntime`，注入服务实现，验证贡献、取消、回滚与结果行为；参考 `runtime.test.ts` 和 `tasks.test.ts`。关键用户路径参考 `tests/e2e/plugins.spec.ts`，包括配置持久化、即时停用、命令、快捷键和能力拒绝。
+扩展点保持框架无关，React 只负责宿主显示和设置表单。面板的“插件运行状态”可查看激活状态、阻塞原因、贡献数量和诊断。
+
+`src/plugins/testing.ts` 导出 `createPluginTestHost({ plugins, configuration?, services? })`，可在 Vitest 中直接运行插件，无需浏览器。默认使用每插件隔离的内存存储，其他浏览器及网络服务明确拒绝；它用于测试插件行为，不替代后台权限与配额测试。使用 `host.execute(pluginId, action, args)` 调用动作，在 `finally` 中 `host.dispose()`。示例见 `testing.test.ts`。
+
+也可以直接创建 `PluginRuntime`，注入服务实现，验证贡献、取消、回滚与结果行为；参考 `runtime.test.ts`、`dependencies.test.ts` 和 `tasks.test.ts`。关键用户路径参考 `tests/e2e/plugins.spec.ts`，包括配置持久化、即时停用、命令、快捷键和能力拒绝。

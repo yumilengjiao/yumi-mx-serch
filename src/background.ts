@@ -1,8 +1,4 @@
-import {
-        callPluginService,
-        loadPluginConfiguration,
-        savePluginPreferences,
-} from './plugins/services';
+import { callPluginService, loadPluginSnapshot, savePluginPreferences } from './plugins/services';
 import contentScript from './content.tsx?script&iife';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
@@ -16,7 +12,7 @@ async function handleRequest(
         const request = parseRequest(value);
         switch (request.type) {
                 case 'plugins:get':
-                        return loadPluginConfiguration();
+                        return loadPluginSnapshot();
                 case 'plugins:save':
                         if (!sender.url?.startsWith(extension.runtime.getURL('options.html')))
                                 throw new Error('请在设置页面管理插件');

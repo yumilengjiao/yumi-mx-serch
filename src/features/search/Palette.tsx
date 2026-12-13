@@ -4,6 +4,7 @@ import { editText, getEditCommand } from './editor';
 import type { SearchGateway } from './gateway';
 import { parseQuery } from './model';
 import type { PaletteResult as SearchResult } from '../../shared/results';
+import { PluginDiagnostics } from '../../plugins/PluginDiagnostics';
 import { usePluginHost } from '../../plugins/usePluginHost';
 import { matchPluginKey, pluginTheme, PluginSlots } from '../../plugins/slots';
 import type { JsonValue } from '../../plugins/api';
@@ -381,11 +382,10 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         )}
                         <PluginSlots runtime={runtime} slot="preview" execute={executeSlot} />
                         <PluginSlots runtime={runtime} slot="status" execute={executeSlot} />
-                        {(message || pluginError || runtime?.diagnostics.length) && (
+                        <PluginDiagnostics runtime={runtime} />
+                        {(message || pluginError) && (
                                 <p role="status" className="notice">
-                                        {[message, pluginError, ...(runtime?.diagnostics ?? [])]
-                                                .filter(Boolean)
-                                                .join('；')}
+                                        {[message, pluginError].filter(Boolean).join('；')}
                                 </p>
                         )}
                         {(error || state.status === 'error') && (

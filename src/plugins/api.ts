@@ -28,6 +28,7 @@ export interface PluginManifest {
         readonly apiVersion: 1;
         readonly capabilities: readonly Capability[];
         readonly origins?: readonly string[];
+        readonly dependencies?: Readonly<Record<string, string>>;
         readonly settings?: readonly SettingField[];
 }
 export interface PluginPreferences {
@@ -56,6 +57,7 @@ export interface ActionContribution {
         readonly id: string;
         readonly title: string;
         readonly description: string;
+        readonly validateArgs?: (args: JsonValue) => JsonValue;
         execute(
                 args: JsonValue,
                 invocation: Invocation,
@@ -147,7 +149,11 @@ export interface PluginContext {
         onEvent(listener: (event: PluginEvent) => void): Disposable;
         onDispose(dispose: Disposable): void;
         // Actions can be composed within a plugin; cross-plugin execution is not implicit.
-        execute(action: string, args: JsonValue): Promise<ActionResult | void>;
+        execute(
+                action: string,
+                args: JsonValue,
+                invocation?: Invocation,
+        ): Promise<ActionResult | void>;
         log(message: string): void;
 }
 export interface PluginDefinition {

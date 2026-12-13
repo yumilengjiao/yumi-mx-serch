@@ -5,7 +5,7 @@ import { getErrorMessage } from '../shared/errors';
 import { bundledPlugins, pluginManifests } from './catalog';
 import { createPluginServices } from './client';
 import { PluginRuntime } from './runtime';
-import { parseConfiguration } from './validation';
+import { parseSnapshot } from './configuration';
 
 const subscribeEmpty = (): (() => void) => () => undefined;
 const emptyRevision = (): number => 0;
@@ -29,7 +29,7 @@ export function usePluginHost(): {
                         const next = new PluginRuntime();
                         current = next;
                         try {
-                                const config = parseConfiguration(
+                                const snapshot = parseSnapshot(
                                         await sendRequest({ type: 'plugins:get' }),
                                         pluginManifests,
                                 );
@@ -39,8 +39,8 @@ export function usePluginHost(): {
                                 }
                                 await next.start(
                                         bundledPlugins,
-                                        config,
-                                        createPluginServices
+                                        snapshot.configuration,
+                                        createPluginServices,
                                 );
                                 if (!isCurrent || request !== generation) {
                                         next.dispose();
@@ -48,7 +48,7 @@ export function usePluginHost(): {
                                 }
                                 next.emit({ type: 'panel:open', query: '' });
                                 setRuntime(next);
-                                setError('');
+                                setError(snapshot.issues.join('；'));
                         } catch (caught) {
                                 next.dispose();
                                 if (isCurrent && request === generation) {

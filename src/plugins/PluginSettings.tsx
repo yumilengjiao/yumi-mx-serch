@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { pluginManifests } from './catalog';
-import { parseConfiguration } from './validation';
+import { parsePreferences } from './validation';
+import { parseSnapshot } from './configuration';
 import { sendRequest } from '../shared/messaging';
 import { getErrorMessage } from '../shared/errors';
 import type { PluginConfiguration, PluginManifest, PluginPreferences } from './api';
@@ -41,6 +42,14 @@ function PluginCard({
                                 版本 {manifest.version} · API {manifest.apiVersion} · 能力：
                                 {manifest.capabilities.join('、') || '无'}
                         </p>
+                        {manifest.dependencies && (
+                                <p>
+                                        依赖：
+                                        {Object.entries(manifest.dependencies)
+                                                .map(([id, minimum]) => `${id} ≥ ${minimum}`)
+                                                .join('、')}
+                                </p>
+                        )}
                         <label className="toggle-row">
                                 启用 {manifest.name}
                                 <input
@@ -116,6 +125,21 @@ function PluginCard({
                         >
                                 保存 {manifest.name}
                         </button>
+                        <button
+                                type="button"
+                                className="secondary"
+                                onClick={() => {
+                                        setPreferences(
+                                                parsePreferences(
+                                                        { enabled: false, settings: {} },
+                                                        manifest,
+                                                ),
+                                        );
+                                        setMessage('已恢复默认值并停用，点击保存后生效。');
+                                }}
+                        >
+                                恢复默认 {manifest.name}
+                        </button>
                         <p role="status">{message}</p>
                 </fieldset>
         );
@@ -127,10 +151,11 @@ export function PluginSettings(): JSX.Element {
                 let isCurrent = true;
                 void sendRequest({ type: 'plugins:get' })
                         .then((value) => {
-                                if (isCurrent)
-                                        setConfiguration(
-                                                parseConfiguration(value, pluginManifests),
-                                        );
+                                if (isCurrent) {
+                                        const snapshot = parseSnapshot(value, pluginManifests);
+                                        setConfiguration(snapshot.configuration);
+                                        setError(snapshot.issues.join('；'));
+                                }
                         })
                         .catch((caught: unknown) => {
                                 if (isCurrent) setError(getErrorMessage(caught));

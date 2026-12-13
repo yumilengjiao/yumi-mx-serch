@@ -11,7 +11,14 @@ import type {
 } from './api';
 import { normalizeKey, parseJson, parseManifest, validateContribution } from './validation';
 import { runTask } from './tasks';
+import { planActivation } from './dependencies';
 import { getErrorMessage } from '../shared/errors';
+
+export interface PluginStatus {
+        readonly id: string;
+        readonly state: 'disabled' | 'activating' | 'active' | 'failed' | 'blocked';
+        readonly message: string;
+}
 
 export interface OwnedContribution {
         readonly pluginId: string;
@@ -21,8 +28,10 @@ interface PluginScope {
         readonly controller: AbortController;
         readonly cleanups: Disposable[];
         readonly listeners: Set<(event: PluginEvent) => void>;
+        readonly dependencies: readonly string[];
 }
 export class PluginRuntime {
+        readonly #states = new Map<string, PluginStatus>();
         readonly #scopes = new Map<string, PluginScope>();
         readonly #entries = new Map<string, OwnedContribution>();
         readonly #diagnostics: string[] = [];
@@ -40,6 +49,9 @@ export class PluginRuntime {
                 this.#revision++;
                 for (const listener of this.#subscribers) listener();
         }
+        get statuses(): readonly PluginStatus[] {
+                return [...this.#states.values()];
+        }
         get contributions(): readonly OwnedContribution[] {
                 return [...this.#entries.values()];
         }
@@ -55,7 +67,19 @@ export class PluginRuntime {
                 configuration: PluginConfiguration,
                 services: (pluginId: string, signal: AbortSignal) => PluginServices,
         ): Promise<void> {
+                const plan = planActivation(definitions);
                 for (const definition of definitions) {
+                        const id = definition.manifest.id;
+                        if (!this.#scopes.has(id))
+                                this.#states.set(id, { id, state: 'disabled', message: '' });
+                }
+                for (const [id, message] of plan.errors) {
+                        if (configuration[id]?.enabled) {
+                                this.#states.set(id, { id, state: 'blocked', message });
+                                this.report(id, new Error(message));
+                        }
+                }
+                for (const definition of plan.ordered) {
                         if (this.#isDisposed) return;
                         const id = definition.manifest.id;
                         if (!configuration[id]?.enabled) continue;
@@ -63,7 +87,19 @@ export class PluginRuntime {
                                 this.report(id, new Error('重复插件 ID'));
                                 continue;
                         }
+                        const dependencies = Object.keys(definition.manifest.dependencies ?? {});
+                        const unavailable = dependencies.find(
+                                (dependency) => this.#states.get(dependency)?.state !== 'active',
+                        );
+                        if (unavailable) {
+                                const message = `依赖 ${unavailable} 未启用或激活失败`;
+                                this.#states.set(id, { id, state: 'blocked', message });
+                                this.report(id, new Error(message));
+                                continue;
+                        }
+                        this.#states.set(id, { id, state: 'activating', message: '' });
                         const scope: PluginScope = {
+                                dependencies,
                                 controller: new AbortController(),
                                 cleanups: [],
                                 listeners: new Set(),
@@ -101,15 +137,23 @@ export class PluginRuntime {
                                                                         dispose();
                                                                 else scope.cleanups.push(dispose);
                                                         },
-                                                        execute: (action, args) => {
+                                                        execute: (
+                                                                action,
+                                                                args,
+                                                                invocation
+                                                        ) => {
                                                                 scope.controller.signal.throwIfAborted();
                                                                 return this.execute({
                                                                         pluginId: id,
                                                                         action,
                                                                         args,
-                                                                        query: '',
-                                                                        signal: scope.controller
-                                                                                .signal,
+                                                                        query:
+                                                                                invocation?.query ??
+                                                                                '',
+                                                                        signal:
+                                                                                invocation?.signal ??
+                                                                                scope.controller
+                                                                                        .signal,
                                                                 });
                                                         },
                                                         log: (message) =>
@@ -117,9 +161,21 @@ export class PluginRuntime {
                                                 }),
                                         [scope.controller.signal],
                                 );
+                                if (
+                                        this.#scopes.get(id) === scope &&
+                                        !scope.controller.signal.aborted
+                                )
+                                        this.#states.set(id, { id, state: 'active', message: '' });
                         } catch (error) {
-                                this.report(id, error);
-                                this.disable(id);
+                                if (this.#scopes.get(id) === scope) {
+                                        this.report(id, error);
+                                        this.disable(id);
+                                        this.#states.set(id, {
+                                                id,
+                                                state: 'failed',
+                                                message: getErrorMessage(error),
+                                        });
+                                }
                         }
                 }
         }
@@ -170,10 +226,19 @@ export class PluginRuntime {
                 const action = entry.value;
                 const result = await runTask(
                         (signal) =>
-                                action.execute(parseJson(request.args), {
-                                        query: request.query,
-                                        signal,
-                                }),
+                                action.execute(
+                                        parseJson(
+                                                action.validateArgs
+                                                        ? action.validateArgs(
+                                                                  parseJson(request.args),
+                                                          )
+                                                        : request.args,
+                                        ),
+                                        {
+                                                query: request.query,
+                                                signal,
+                                        },
+                                ),
                         [request.signal, scope.controller.signal],
                 );
                 if (
@@ -211,6 +276,18 @@ export class PluginRuntime {
         disable(pluginId: string): void {
                 const scope = this.#scopes.get(pluginId);
                 if (!scope) return;
+                this.#scopes.delete(pluginId);
+                this.#states.set(pluginId, { id: pluginId, state: 'disabled', message: '' });
+                for (const [id, dependent] of [...this.#scopes]) {
+                        if (dependent.dependencies.includes(pluginId)) {
+                                this.disable(id);
+                                this.#states.set(id, {
+                                        id,
+                                        state: 'blocked',
+                                        message: `依赖 ${pluginId} 已停用`,
+                                });
+                        }
+                }
                 scope.controller.abort();
                 for (const [key, entry] of this.#entries)
                         if (entry.pluginId === pluginId) this.#entries.delete(key);
@@ -222,7 +299,6 @@ export class PluginRuntime {
                                 this.report(pluginId, error);
                         }
                 }
-                this.#scopes.delete(pluginId);
                 this.#changed();
         }
         dispose(): void {

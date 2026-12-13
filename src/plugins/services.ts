@@ -3,11 +3,15 @@ import { isRecord, isSafeUrl } from '../shared/settings';
 import { loadSettings, openDestination, searchBrowser } from '../browser/repository';
 import { pluginManifests } from './catalog';
 import type { Capability, JsonValue, PluginConfiguration } from './api';
-import { parseConfiguration, parseJson, parsePreferences } from './validation';
+import { parseJson, parsePreferences } from './validation';
+import { recoverConfiguration, type ConfigurationSnapshot } from './configuration';
 
-export async function loadPluginConfiguration(): Promise<PluginConfiguration> {
+export async function loadPluginSnapshot(): Promise<ConfigurationSnapshot> {
         const stored = await extension.storage.local.get('plugins');
-        return parseConfiguration(stored.plugins, pluginManifests);
+        return recoverConfiguration(stored.plugins, pluginManifests);
+}
+export async function loadPluginConfiguration(): Promise<PluginConfiguration> {
+        return (await loadPluginSnapshot()).configuration;
 }
 let saveQueue: Promise<void> = Promise.resolve();
 export function savePluginPreferences(pluginId: string, value: unknown): Promise<void> {

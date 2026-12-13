@@ -60,6 +60,31 @@ test('插件配置持久化，命令、Provider 与快捷键执行后停用即�
         await expect(panel.getByRole('option', { name: /使用 Google 搜索/ })).toBeVisible();
 });
 
+test('损坏插件配置可以在设置页恢复并重新启用', async ({ page, extensionId, worker }) => {
+        await worker.evaluate(async () => {
+                await chrome.storage.local.set({
+                        plugins: { 'developer-tools': { enabled: true, settings: { prefix: 42 } } },
+                });
+        });
+        await page.goto(`chrome-extension://${extensionId}/options.html`);
+        await expect(page.getByRole('alert')).toContainText('已安全停用');
+        const enabled = page.getByRole('checkbox', { name: '启用 开发者工具示例' });
+        await expect(enabled).not.toBeChecked();
+        await expect(page.getByRole('textbox', { name: '结果前缀' })).toHaveValue('UUID');
+        await enabled.check();
+        await page.getByRole('button', { name: '保存 开发者工具示例' }).click();
+        await expect(page.getByText('插件配置已保存，已打开的面板会自动更新。')).toBeVisible();
+        await page.reload();
+        await expect(enabled).toBeChecked();
+        await expect(page.getByRole('alert')).toHaveCount(0);
+        await page.getByRole('button', { name: '恢复默认 开发者工具示例' }).click();
+        await expect(enabled).not.toBeChecked();
+        await page.getByRole('button', { name: '保存 开发者工具示例' }).click();
+        await expect(page.getByText('插件配置已保存，已打开的面板会自动更新。')).toBeVisible();
+        await page.reload();
+        await expect(enabled).not.toBeChecked();
+});
+
 test('插件服务拒绝未声明能力和停用后的访问', async ({ page, extensionId, worker }) => {
         await page.goto(`chrome-extension://${extensionId}/options.html`);
         await page.getByRole('checkbox', { name: '启用 开发者工具示例' }).check();

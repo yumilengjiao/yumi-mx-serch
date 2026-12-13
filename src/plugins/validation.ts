@@ -33,6 +33,10 @@ export function parseManifest(value: PluginManifest): PluginManifest {
                 if (!isSafeUrl(origin) || new URL(origin).origin !== origin)
                         throw new Error('网络权限必须是完整 HTTP(S) origin');
         }
+        for (const [id, minimum] of Object.entries(value.dependencies ?? {})) {
+                if (!validId(id) || id === value.id || !/^\d+\.\d+\.\d+$/u.test(minimum))
+                        throw new Error('插件依赖声明无效');
+        }
         const fields = new Set<string>();
         for (const field of value.settings ?? []) {
                 if (
@@ -123,7 +127,12 @@ export function validateContribution(contribution: Contribution): void {
         if (!validId(contribution.id)) throw new Error('贡献 ID 无效');
         switch (contribution.type) {
                 case 'action':
-                        if (!contribution.title || typeof contribution.execute !== 'function')
+                        if (
+                                !contribution.title ||
+                                typeof contribution.execute !== 'function' ||
+                                (contribution.validateArgs !== undefined &&
+                                        typeof contribution.validateArgs !== 'function')
+                        )
                                 throw new Error('动作无效');
                         break;
                 case 'provider':
