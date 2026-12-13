@@ -78,7 +78,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 listRef.current
                         ?.querySelector('[aria-selected="true"]')
                         ?.scrollIntoView({ block: 'nearest' });
-        }, [activeIndex]);
+        }, [activeIndex, active?.id, showHelp]);
 
         function updateQuery(value: string) {
                 actionController.current?.abort();
@@ -307,128 +307,169 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                         {keys.close || keys.cancel || '×'}
                                 </button>
                         </div>
-                        <nav className="source-bar" aria-label="搜索范围" hidden={!showHelp}>
-                                <button
-                                        aria-pressed={
-                                                !parsed.source &&
-                                                parsed.engineSelection === undefined
-                                        }
-                                        onClick={() => {
-                                                updateQuery('');
-                                                inputRef.current?.focus();
-                                        }}
-                                >
-                                        全部
-                                </button>
-                                <button
-                                        aria-pressed={parsed.engineSelection !== undefined}
-                                        onClick={() => {
-                                                updateQuery('@');
-                                                inputRef.current?.focus();
-                                        }}
-                                >
-                                        引擎 <kbd>@</kbd>
-                                </button>
-                                <button
-                                        aria-pressed={parsed.source === 'tabs'}
-                                        onClick={() => {
-                                                updateQuery('% ');
-                                                inputRef.current?.focus();
-                                        }}
-                                >
-                                        标签页 <kbd>%</kbd>
-                                </button>
-                                <button
-                                        aria-pressed={parsed.source === 'bookmarks'}
-                                        onClick={() => {
-                                                updateQuery('* ');
-                                                inputRef.current?.focus();
-                                        }}
-                                >
-                                        书签 <kbd>*</kbd>
-                                </button>
-                                <button
-                                        aria-pressed={parsed.source === 'history'}
-                                        onClick={() => {
-                                                updateQuery('# ');
-                                                inputRef.current?.focus();
-                                        }}
-                                >
-                                        历史 <kbd>#</kbd>
-                                </button>
-                                <span className="engine-name">{parsed.engine.name}</span>
-                        </nav>
-                        <PluginSlots runtime={runtime} slot="toolbar" execute={executeSlot} />
-
-                        <ul
-                                ref={listRef}
-                                id={`${id}-results`}
-                                role="listbox"
-                                aria-label="搜索结果"
-                                className="results"
-                        >
-                                {resultRows}
-                        </ul>
-                        {results.length === 0 && (
-                                <div className="empty-state">
-                                        <strong>
-                                                {parsed.engineSelection !== undefined
-                                                        ? '没有匹配的搜索引擎'
-                                                        : parsed.hasExplicitEngine
-                                                          ? `输入搜索词，使用 ${parsed.engine.name} 搜索`
-                                                          : state.status === 'loading'
-                                                            ? '正在读取浏览器数据…'
-                                                            : '从一个关键词开始'}
-                                        </strong>
-                                        <p>
-                                                {parsed.engineSelection !== undefined
-                                                        ? '输入 @ 查看全部引擎，或在设置中添加。'
-                                                        : parsed.hasExplicitEngine
-                                                          ? keys.submit
-                                                                  ? `按 ${keys.submit} 在${searchTarget}搜索。`
-                                                                  : '点击候选搜索。'
-                                                          : parsed.source
-                                                            ? '没有匹配结果。书签和历史记录需要在设置中授权。'
-                                                            : '用 @ 选择引擎，或用 %、*、# 搜索标签页、书签和历史。'}
-                                        </p>
+                        <div className="palette-body">
+                                <div className="palette-tools">
+                                        <nav
+                                                className="source-bar"
+                                                aria-label="搜索范围"
+                                                hidden={!showHelp}
+                                        >
+                                                <button
+                                                        aria-pressed={
+                                                                !parsed.source &&
+                                                                parsed.engineSelection === undefined
+                                                        }
+                                                        onClick={() => {
+                                                                updateQuery('');
+                                                                inputRef.current?.focus();
+                                                        }}
+                                                >
+                                                        全部
+                                                </button>
+                                                <button
+                                                        aria-pressed={
+                                                                parsed.engineSelection !== undefined
+                                                        }
+                                                        onClick={() => {
+                                                                updateQuery('@');
+                                                                inputRef.current?.focus();
+                                                        }}
+                                                >
+                                                        引擎 <kbd>@</kbd>
+                                                </button>
+                                                <button
+                                                        aria-pressed={parsed.source === 'tabs'}
+                                                        onClick={() => {
+                                                                updateQuery('% ');
+                                                                inputRef.current?.focus();
+                                                        }}
+                                                >
+                                                        标签页 <kbd>%</kbd>
+                                                </button>
+                                                <button
+                                                        aria-pressed={parsed.source === 'bookmarks'}
+                                                        onClick={() => {
+                                                                updateQuery('* ');
+                                                                inputRef.current?.focus();
+                                                        }}
+                                                >
+                                                        书签 <kbd>*</kbd>
+                                                </button>
+                                                <button
+                                                        aria-pressed={parsed.source === 'history'}
+                                                        onClick={() => {
+                                                                updateQuery('# ');
+                                                                inputRef.current?.focus();
+                                                        }}
+                                                >
+                                                        历史 <kbd>#</kbd>
+                                                </button>
+                                                <span className="engine-name">
+                                                        {parsed.engine.name}
+                                                </span>
+                                        </nav>
+                                        <PluginSlots
+                                                runtime={runtime}
+                                                slot="toolbar"
+                                                execute={executeSlot}
+                                        />
                                 </div>
-                        )}
-                        <PluginSlots runtime={runtime} slot="preview" execute={executeSlot} />
-                        <PluginSlots runtime={runtime} slot="status" execute={executeSlot} />
-                        {showHelp && <PluginDiagnostics runtime={runtime} />}
-                        {(message || pluginError) && (
-                                <p role="status" className="notice">
-                                        {[message, pluginError].filter(Boolean).join('；')}
-                                </p>
-                        )}
-                        {(error || state.status === 'error') && (
-                                <p role="alert" className="notice error">
-                                        {error || (state.status === 'error' ? state.error : '')}
-                                </p>
-                        )}
-                        {warnings && (
-                                <p role="status" className="notice">
-                                        {warnings}
-                                </p>
-                        )}
-                        {isOpening && (
-                                <p role="status" className="notice">
-                                        正在打开…
-                                </p>
-                        )}
-                        {showHelp && (
-                                <div className="help">
-                                        {bindings.map(
-                                                ([key, label]) =>
-                                                        keys[key] && (
-                                                                <span key={key}>
-                                                                        <kbd>{keys[key]}</kbd>{' '}
-                                                                        {label}
-                                                                </span>
-                                                        ),
+                                <div className="candidate-area">
+                                        <ul
+                                                ref={listRef}
+                                                id={`${id}-results`}
+                                                role="listbox"
+                                                aria-label="搜索结果"
+                                                className="results"
+                                        >
+                                                {resultRows}
+                                        </ul>
+                                        {results.length === 0 && (
+                                                <div className="empty-state">
+                                                        <strong>
+                                                                {parsed.engineSelection !==
+                                                                undefined
+                                                                        ? '没有匹配的搜索引擎'
+                                                                        : parsed.hasExplicitEngine
+                                                                          ? `输入搜索词，使用 ${parsed.engine.name} 搜索`
+                                                                          : state.status ===
+                                                                              'loading'
+                                                                            ? '正在读取浏览器数据…'
+                                                                            : '从一个关键词开始'}
+                                                        </strong>
+                                                        <p>
+                                                                {parsed.engineSelection !==
+                                                                undefined
+                                                                        ? '输入 @ 查看全部引擎，或在设置中添加。'
+                                                                        : parsed.hasExplicitEngine
+                                                                          ? keys.submit
+                                                                                  ? `按 ${keys.submit} 在${searchTarget}搜索。`
+                                                                                  : '点击候选搜索。'
+                                                                          : parsed.source
+                                                                            ? '没有匹配结果。书签和历史记录需要在设置中授权。'
+                                                                            : '用 @ 选择引擎，或用 %、*、# 搜索标签页、书签和历史。'}
+                                                        </p>
+                                                </div>
                                         )}
                                 </div>
-                        )}
+                                <div className="palette-extras">
+                                        <PluginSlots
+                                                runtime={runtime}
+                                                slot="preview"
+                                                execute={executeSlot}
+                                        />
+                                        <PluginSlots
+                                                runtime={runtime}
+                                                slot="status"
+                                                execute={executeSlot}
+                                        />
+                                        {showHelp && <PluginDiagnostics runtime={runtime} />}
+                                        {(message || pluginError) && (
+                                                <p role="status" className="notice">
+                                                        {[message, pluginError]
+                                                                .filter(Boolean)
+                                                                .join('；')}
+                                                </p>
+                                        )}
+                                        {(error || state.status === 'error') && (
+                                                <p role="alert" className="notice error">
+                                                        {error ||
+                                                                (state.status === 'error'
+                                                                        ? state.error
+                                                                        : '')}
+                                                </p>
+                                        )}
+                                        {warnings && (
+                                                <p role="status" className="notice">
+                                                        {warnings}
+                                                </p>
+                                        )}
+                                        {isOpening && (
+                                                <p role="status" className="notice">
+                                                        正在打开…
+                                                </p>
+                                        )}
+                                        {showHelp && (
+                                                <div className="help">
+                                                        {bindings.map(
+                                                                ([key, label]) =>
+                                                                        keys[key] && (
+                                                                                <span key={key}>
+                                                                                        <kbd>
+                                                                                                {
+                                                                                                        keys[
+                                                                                                                key
+                                                                                                        ]
+                                                                                                }
+                                                                                        </kbd>{' '}
+                                                                                        {label}
+                                                                                </span>
+                                                                        ),
+                                                        )}
+                                                </div>
+                                        )}
+                                </div>
+                        </div>
                         <footer className="palette-footer">
                                 <span>
                                         {(keys.next || keys.down || keys.previous || keys.up) && (
