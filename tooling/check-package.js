@@ -24,6 +24,15 @@ for (const browser of ['chromium', 'firefox']) {
                 `${browser} 构建版本不一致`
         );
         assert.equal(manifest.manifest_version, 3);
+        for (const icons of [manifest.icons, manifest.action?.default_icon]) {
+                assert.ok(icons && Object.keys(icons).length > 0, '缺少扩展图标声明');
+                for (const [size, path] of Object.entries(icons)) {
+                        const png = await readFile(resolve(root, path));
+                        assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+                        assert.equal(png.readUInt32BE(16), Number(size));
+                        assert.equal(png.readUInt32BE(20), Number(size));
+                }
+        }
         const entries = [
                 manifest.action?.default_popup,
                 manifest.options_ui?.page,
@@ -47,7 +56,9 @@ for (const browser of ['chromium', 'firefox']) {
         }
         for (const entry of ['index.html', 'options.html']) {
                 const html = await readFile(resolve(root, entry), 'utf8');
-                for (const match of html.matchAll(/(?:src|href)="(\.?\/assets\/[^"?#]+)"/gu)) {
+                for (const match of html.matchAll(
+                        /(?:src|href)="(\.?\/(?:assets|favicon)\/[^"?#]+)"/gu,
+                )) {
                         const asset = match[1].replace(/^\//u, '');
                         assert.ok(
                                 (await stat(resolve(root, asset))).size > 0,
