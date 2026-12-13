@@ -1,8 +1,22 @@
 import { extension } from './extension-api';
 import type { BrowserItem } from './search';
 import { isRecord, parseSettings, type Settings } from './settings';
+import { parseJson } from '../plugins/validation';
+import type { JsonValue } from '../plugins/api';
 
 export type Request =
+        | { readonly type: 'plugins:get' }
+        | {
+                  readonly type: 'plugins:save';
+                  readonly pluginId: string;
+                  readonly preferences: JsonValue;
+          }
+        | {
+                  readonly type: 'plugins:service';
+                  readonly pluginId: string;
+                  readonly operation: string;
+                  readonly args: JsonValue;
+          }
         | { readonly type: 'settings:get' }
         | { readonly type: 'settings:save'; readonly settings: Settings }
         | { readonly type: 'search'; readonly text: string }
@@ -23,6 +37,24 @@ export type Response =
 
 export function parseRequest(value: unknown): Request {
         if (!isRecord(value)) throw new Error('无效请求');
+        if (value.type === 'plugins:get') return { type: value.type };
+        if (value.type === 'plugins:save' && typeof value.pluginId === 'string')
+                return {
+                        type: value.type,
+                        pluginId: value.pluginId,
+                        preferences: parseJson(value.preferences),
+                };
+        if (
+                value.type === 'plugins:service' &&
+                typeof value.pluginId === 'string' &&
+                typeof value.operation === 'string'
+        )
+                return {
+                        type: value.type,
+                        pluginId: value.pluginId,
+                        operation: value.operation,
+                        args: parseJson(value.args),
+                };
         if (value.type === 'settings:get' || value.type === 'options:open')
                 return { type: value.type };
         if (value.type === 'settings:save')
@@ -93,6 +125,4 @@ export function parseSearchResponse(value: unknown): SearchResponse {
         return { items, warnings: value.warnings };
 }
 
-export function getErrorMessage(error: unknown): string {
-        return error instanceof Error ? error.message : '操作失败，请重试。';
-}
+export { getErrorMessage } from './errors';

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { defaultSettings, type Settings } from '../../shared/settings';
 import { getErrorMessage, type SearchResponse } from '../../shared/messaging';
+import type { PaletteResult } from '../../shared/results';
+import type { PluginRuntime } from '../../plugins/runtime';
+import { collectResults, extendSettings, transformInput } from '../../plugins/search';
 import type { SearchGateway } from './gateway';
-import { parseQuery } from './model';
+import { getResults, parseQuery } from './model';
 
 type SearchState =
         | { readonly status: 'loading' }
@@ -12,53 +15,92 @@ type SearchState =
 export function useSearch(
         gateway: SearchGateway,
         query: string,
+        runtime: PluginRuntime | undefined,
+        revision: number,
 ): {
         readonly settings: Settings;
-        readonly hasLoadedSettings: boolean;
+        readonly results: readonly PaletteResult[];
         readonly state: SearchState;
 } {
-        const [settings, setSettings] = useState<Settings>();
+        const [loadedSettings, setSettings] = useState<Settings>();
         const [settingsError, setSettingsError] = useState('');
         const [response, setResponse] = useState<{
                 readonly query: string;
+                readonly revision: number;
+                readonly runtime: PluginRuntime;
+                readonly results: readonly PaletteResult[];
                 readonly state: SearchState;
         }>();
+        const settings =
+                loadedSettings && runtime
+                        ? extendSettings(loadedSettings, runtime)
+                        : defaultSettings;
         useEffect(() => {
                 let isCurrent = true;
-                async function load() {
-                        try {
-                                const loaded = await gateway.loadSettings();
+                void gateway
+                        .loadSettings()
+                        .then((loaded) => {
                                 if (isCurrent) setSettings(loaded);
-                        } catch (error) {
+                        })
+                        .catch((error: unknown) => {
                                 if (isCurrent) setSettingsError(getErrorMessage(error));
-                        }
-                }
-                void load();
+                        });
                 return () => {
                         isCurrent = false;
                 };
         }, [gateway]);
         useEffect(() => {
-                if (!settings) return;
-                let isCurrent = true;
-                const loaded = settings;
+                if (!loadedSettings || !runtime) return;
+                const host = runtime;
+                const loaded = extendSettings(loadedSettings, host);
+                const controller = new AbortController();
+                host.emit({ type: 'query:change', query });
                 const timeout = setTimeout(() => {
                         void search();
                 }, 80);
                 async function search() {
                         try {
-                                const parsed = parseQuery(query, loaded);
+                                const text = await transformInput(host, {
+                                        query,
+                                        signal: controller.signal,
+                                });
+                                const parsed = parseQuery(text, loaded);
                                 const data =
                                         parsed.hasExplicitEngine ||
-                                        parsed.engineSelection !== undefined
+                                        parsed.engineSelection !== undefined ||
+                                        text.trimStart().startsWith('>')
                                                 ? { items: [], warnings: [] }
                                                 : await gateway.search(parsed.text);
-                                if (isCurrent)
-                                        setResponse({ query, state: { status: 'ready', data } });
-                        } catch (error) {
-                                if (isCurrent)
+                                const base = getResults(
+                                        text,
+                                        loaded,
+                                        data.items
+                                );
+                                const results = await collectResults(
+                                        host,
+                                        base,
+                                        {
+                                        query: text,
+                                        signal: controller.signal,
+                                }
+                                );
+                                if (!controller.signal.aborted) {
+                                        host.emit({ type: 'results:change', query });
                                         setResponse({
+                                                revision,
                                                 query,
+                                                runtime: host,
+                                                results,
+                                                state: { status: 'ready', data },
+                                        });
+                                }
+                        } catch (error) {
+                                if (!controller.signal.aborted)
+                                        setResponse({
+                                                revision,
+                                                query,
+                                                runtime: host,
+                                                results: [],
                                                 state: {
                                                         status: 'error',
                                                         error: getErrorMessage(error),
@@ -67,18 +109,18 @@ export function useSearch(
                         }
                 }
                 return () => {
-                        isCurrent = false;
+                        controller.abort();
                         clearTimeout(timeout);
                 };
-        }, [gateway, query, settings]);
+        }, [gateway, query, loadedSettings, runtime, revision]);
+        const isCurrent =
+                response?.query === query &&
+                response.runtime === runtime &&
+                response.revision === revision;
         const state: SearchState = settingsError
                 ? { status: 'error', error: settingsError }
-                : response?.query === query
+                : isCurrent
                   ? response.state
                   : { status: 'loading' };
-        return {
-                settings: settings ?? defaultSettings,
-                hasLoadedSettings: settings !== undefined,
-                state,
-        };
+        return { settings, results: isCurrent ? response.results : [], state };
 }

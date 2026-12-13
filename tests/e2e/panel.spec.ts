@@ -94,6 +94,7 @@ test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢�
         });
         const input = page.getByRole('combobox');
         await input.fill('@');
+        await expect(page.getByRole('option')).toHaveCount(5);
         await input.press('Alt+n');
         await expect(page.getByRole('option', { name: /Bing/ })).toHaveAttribute(
                 'aria-selected',

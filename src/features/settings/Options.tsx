@@ -7,6 +7,7 @@ import {
 } from '../../shared/settings';
 import { extension } from '../../shared/extension-api';
 import { getErrorMessage, sendRequest } from '../../shared/messaging';
+import { PluginSettings } from '../../plugins/PluginSettings';
 import { EngineRow } from './EngineRow';
 
 interface OptionsProps {
@@ -244,7 +245,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                                         在当前网页唤出搜索。受限页面可点击扩展图标。
                                                 </p>
                                                 <p>
-                                                        <kbd>Ctrl N / P</kbd> 选择结果
+                                                        <kbd>Alt N / P</kbd> 选择结果
                                                         <kbd>Ctrl A / E</kbd> 行首 / 行尾
                                                         <kbd>Ctrl G</kbd> 退出
                                                 </p>
@@ -274,6 +275,7 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                         </div>
                                 </fieldset>
                         </form>
+                        <PluginSettings />
                         <footer className="options-footer">Yumi M-x Search · 为键盘而生</footer>
                 </main>
         );

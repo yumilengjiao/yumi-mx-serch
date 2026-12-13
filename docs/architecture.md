@@ -27,6 +27,14 @@
 
 按需使用 activeTab + scripting 注入面板，避免申请所有网站的持久访问权。历史和书签权限由用户在设置页主动授予；基础安装仅申请标签页、存储和面板注入所需权限。
 
+## 插件架构
+
+插件 API v1 位于 `src/plugins/api.ts`，统一描述贡献、配置、事件和服务。`runtime.ts` 管理每个面板的插件生命周期与可撤销注册，`search.ts` 组合输入转换、Provider 和结果处理，`tasks.ts` 提供协作取消与超时。领域运行时不依赖 React 或浏览器 API。
+
+`client.ts` 与 `services.ts` 连接前端和后台能力，后台校验启用状态、能力和参数；`usePluginHost.ts` 处理配置更新与面板卸载，`slots.tsx` 和 `PluginSettings.tsx` 负责声明式显示及配置。公共 JSON 与候选类型放在 `src/shared/`，核心搜索模型不依赖插件实现。
+
+插件通过 `catalog.ts` 静态加入构建，默认停用，不引入新的运行时依赖或浏览器权限。静态可信代码模式符合现有 MV3 构建；能力声明不是恶意代码沙箱。完整契约、限制与示例见 [插件开发文档](plugins.md)。
+
 ## 影响
 
 保留标准 Vite 工作流和较少的运行时依赖。Chromium 使用 service worker，Firefox 使用模块后台脚本；运行时适配原生 `browser` / `chrome` Promise API。构建输出分别为 `dist/chromium/` 和 `dist/firefox/`，当前已通过两种构建和 Chromium 自动化运行测试，Firefox 尚待实机验证。

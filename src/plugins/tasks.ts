@@ -29,7 +29,10 @@ export async function runTask<T>(
                         }
                         timer = setTimeout(cancel, timeout);
                         Promise.resolve()
-                                .then(() => task(controller.signal))
+                                .then(() => {
+                                        controller.signal.throwIfAborted();
+                                        return task(controller.signal);
+                                })
                                 .then(resolve, reject);
                 });
         } finally {

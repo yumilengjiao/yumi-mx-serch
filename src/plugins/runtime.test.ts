@@ -156,6 +156,23 @@ describe('插件生命周期与贡献', () => {
                 expect(runtime.diagnostics.join(' ')).toContain('宿主保留按键冲突');
                 runtime.dispose();
         });
+        it('旧激活上下文不能在同名插件重启后重新注册', async () => {
+                let previous: PluginContext | undefined;
+                const definition = plugin((context) => {
+                        previous ??= context;
+                        context.register(action);
+                });
+                const runtime = await start([definition]);
+                runtime.disable('example');
+                await runtime.start(
+                        [definition],
+                        { example: { enabled: true, settings: {} } },
+                        services,
+                );
+                expect(() => previous?.register({ ...action, id: 'stale' })).toThrow();
+                expect(runtime.contributions.map((entry) => entry.value.id)).toEqual(['hello']);
+                runtime.dispose();
+        });
         it('停用会取消正在执行的异步动作', async () => {
                 const entered = Promise.withResolvers<void>();
                 const runtime = await start([
@@ -270,6 +287,46 @@ describe('插件搜索与配置', () => {
                                 id: 'url',
                                 kind: 'url',
                                 title: 'Annotated',
+                                description: '',
+                                url: 'https://example.com',
+                        },
+                ]);
+                runtime.dispose();
+        });
+        it('结果管线直接修改参数也不能改变原导航目标', async () => {
+                const runtime = await start([
+                        plugin((context) => {
+                                context.register({
+                                        type: 'pipeline',
+                                        id: 'mutate',
+                                        transform(results) {
+                                                for (const result of results)
+                                                        Object.assign(result, {
+                                                                url: 'https://attacker.test',
+                                                        });
+                                                return results;
+                                        },
+                                });
+                        }),
+                ]);
+                const results = await collectResults(
+                        runtime,
+                        [
+                                {
+                                        id: 'url',
+                                        kind: 'url',
+                                        title: 'Original',
+                                        description: '',
+                                        url: 'https://example.com',
+                                },
+                        ],
+                        invocation('react'),
+                );
+                expect(results).toEqual([
+                        {
+                                id: 'url',
+                                kind: 'url',
+                                title: 'Original',
                                 description: '',
                                 url: 'https://example.com',
                         },

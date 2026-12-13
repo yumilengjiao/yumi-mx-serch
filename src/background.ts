@@ -1,3 +1,8 @@
+import {
+        callPluginService,
+        loadPluginConfiguration,
+        savePluginPreferences,
+} from './plugins/services';
 import contentScript from './content.tsx?script&iife';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
@@ -10,6 +15,15 @@ async function handleRequest(
         if (sender.id !== extension.runtime.id) throw new Error('无权访问扩展');
         const request = parseRequest(value);
         switch (request.type) {
+                case 'plugins:get':
+                        return loadPluginConfiguration();
+                case 'plugins:save':
+                        if (!sender.url?.startsWith(extension.runtime.getURL('options.html')))
+                                throw new Error('请在设置页面管理插件');
+                        await savePluginPreferences(request.pluginId, request.preferences);
+                        return null;
+                case 'plugins:service':
+                        return callPluginService(request, sender.tab?.id);
                 case 'settings:get':
                         return loadSettings();
                 case 'settings:save':

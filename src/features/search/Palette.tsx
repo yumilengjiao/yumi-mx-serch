@@ -2,7 +2,11 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { getErrorMessage } from '../../shared/messaging';
 import { editText, getEditCommand } from './editor';
 import type { SearchGateway } from './gateway';
-import { getResults, parseQuery, type SearchResult } from './model';
+import { parseQuery } from './model';
+import type { PaletteResult as SearchResult } from '../../shared/results';
+import { usePluginHost } from '../../plugins/usePluginHost';
+import { matchPluginKey, pluginTheme, PluginSlots } from '../../plugins/slots';
+import type { JsonValue } from '../../plugins/api';
 import { useSearch } from './useSearch';
 import { usePaletteKeyboard } from './usePaletteKeyboard';
 
@@ -13,8 +17,17 @@ const labels = {
         search: '搜索',
         url: '网址',
         engine: '引擎',
+        action: '命令',
 };
-const symbols = { tabs: '▤', bookmarks: '☆', history: '◷', search: '⌕', url: '↗', engine: '⌕' };
+const symbols = {
+        tabs: '▤',
+        bookmarks: '☆',
+        history: '◷',
+        search: '⌕',
+        url: '↗',
+        engine: '⌕',
+        action: '>',
+};
 interface PaletteProps {
         readonly gateway: SearchGateway;
         readonly onClose: () => void;
@@ -31,13 +44,14 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const listRef = useRef<HTMLUListElement>(null);
         const killBuffer = useRef('');
         const id = useId();
-        const { settings, hasLoadedSettings, state } = useSearch(gateway, query);
-        const items = state.status === 'ready' ? state.data.items : [];
-        const results = hasLoadedSettings ? getResults(
+        const { runtime, revision, error: pluginError } = usePluginHost();
+        const { settings, results, state } = useSearch(
+                gateway,
                 query,
-                settings,
-                items
-        ) : [];
+                runtime,
+                revision
+        );
+        const [message, setMessage] = useState('');
         const activeIndex = Math.min(selected, Math.max(0, results.length - 1));
         const active = results[activeIndex];
         const parsed = parseQuery(query, settings);
@@ -57,7 +71,43 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 setSelected(0);
                 setError('');
         }
+        async function executePlugin(
+                pluginId: string,
+                action: string,
+                args: JsonValue = null
+        ) {
+                if (!runtime || isOpening) return;
+                setIsOpening(true);
+                setError('');
+                try {
+                        const result = await runtime.execute({
+                                pluginId,
+                                action,
+                                args,
+                                query,
+                                signal: new AbortController().signal,
+                        });
+                        if (result?.query !== undefined) updateQuery(result.query);
+                        if (result?.message) setMessage(result.message);
+                        if (result?.close) onClose();
+                } catch (caught) {
+                        setError(getErrorMessage(caught));
+                } finally {
+                        setIsOpening(false);
+                }
+        }
+        function executeSlot(pluginId: string, action: string) {
+                void executePlugin(pluginId, action);
+        }
         async function openResult(result: SearchResult, newTab: boolean) {
+                if (result.kind === 'action') {
+                        await executePlugin(
+                                result.pluginId,
+                                result.action,
+                                result.args
+                        );
+                        return;
+                }
                 if (result.kind === 'engine') {
                         updateQuery(`@${result.keyword} `);
                         inputRef.current?.focus();
@@ -93,6 +143,16 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 if (event.key === 'Escape' || (isControl && event.key === 'g')) {
                         event.preventDefault();
                         onClose();
+                        return;
+                }
+                const binding = matchPluginKey(runtime, event);
+                if (binding) {
+                        event.preventDefault();
+                        void executePlugin(
+                                binding.pluginId,
+                                binding.action,
+                                binding.args
+                        );
                         return;
                 }
                 if (
@@ -133,7 +193,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         !event.ctrlKey &&
                         !event.altKey &&
                         active &&
-                        active.kind !== 'engine' &&
+                        'url' in active &&
                         ['tabs', 'bookmarks', 'history', 'url'].includes(active.kind)
                 ) {
                         event.preventDefault();
@@ -183,7 +243,12 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 </li>
         ));
         return (
-                <section ref={paletteRef} className="palette" aria-label="Yumi 搜索面板">
+                <section
+                        ref={paletteRef}
+                        className="palette"
+                        aria-label="Yumi 搜索面板"
+                        style={pluginTheme(runtime)}
+                >
                         <header className="palette-heading">
                                 <span className="wordmark">
                                         yumi<span className="wordmark-dot">.</span>
@@ -271,6 +336,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                 </button>
                                 <span className="engine-name">{parsed.engine.name}</span>
                         </nav>
+                        <PluginSlots runtime={runtime} slot="toolbar" execute={executeSlot} />
                         <div className="results-heading">
                                 <span>
                                         {parsed.engineSelection !== undefined
@@ -312,6 +378,15 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                                                             : '用 @ 选择引擎，或用 %、*、# 搜索标签页、书签和历史。'}
                                         </p>
                                 </div>
+                        )}
+                        <PluginSlots runtime={runtime} slot="preview" execute={executeSlot} />
+                        <PluginSlots runtime={runtime} slot="status" execute={executeSlot} />
+                        {(message || pluginError || runtime?.diagnostics.length) && (
+                                <p role="status" className="notice">
+                                        {[message, pluginError, ...(runtime?.diagnostics ?? [])]
+                                                .filter(Boolean)
+                                                .join('；')}
+                                </p>
                         )}
                         {(error || state.status === 'error') && (
                                 <p role="alert" className="notice error">

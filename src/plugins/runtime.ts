@@ -80,8 +80,13 @@ export class PluginRuntime {
                                                                 id,
                                                                 scope.controller.signal,
                                                         ),
-                                                        register: (contribution) =>
-                                                                this.#register(id, contribution),
+                                                        register: (contribution) => {
+                                                                scope.controller.signal.throwIfAborted();
+                                                                return this.#register(
+                                                                        id,
+                                                                        contribution,
+                                                                );
+                                                        },
                                                         onEvent: (listener) => {
                                                                 scope.controller.signal.throwIfAborted();
                                                                 scope.listeners.add(listener);
@@ -96,15 +101,17 @@ export class PluginRuntime {
                                                                         dispose();
                                                                 else scope.cleanups.push(dispose);
                                                         },
-                                                        execute: (action, args) =>
-                                                                this.execute({
+                                                        execute: (action, args) => {
+                                                                scope.controller.signal.throwIfAborted();
+                                                                return this.execute({
                                                                         pluginId: id,
                                                                         action,
                                                                         args,
                                                                         query: '',
                                                                         signal: scope.controller
                                                                                 .signal,
-                                                                }),
+                                                                });
+                                                        },
                                                         log: (message) =>
                                                                 this.report(id, new Error(message)),
                                                 }),

@@ -137,7 +137,11 @@ export async function collectResults(
                 try {
                         const next = await runtime.invoke(
                                 entry,
-                                (signal) => pipeline.transform(results, { ...invocation, signal }),
+                                (signal) =>
+                                        pipeline.transform(structuredClone(results), {
+                                                ...invocation,
+                                                signal,
+                                        }),
                                 invocation.signal,
                         );
                         // Pipelines may reorder/filter/annotate, but may not forge navigation or actions.

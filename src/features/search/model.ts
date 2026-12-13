@@ -2,21 +2,8 @@ import { isSafeUrl, type SearchEngine, type Settings } from '../../shared/settin
 
 import type { BrowserItem, Source } from '../../shared/search';
 export type { BrowserItem } from '../../shared/search';
-export interface OpenResult {
-        readonly id: string;
-        readonly kind: Source | 'search' | 'url';
-        readonly title: string;
-        readonly description: string;
-        readonly url: string;
-        readonly tabId?: number;
-}
-export interface EngineResult {
-        readonly id: string;
-        readonly kind: 'engine';
-        readonly title: string;
-        readonly description: string;
-        readonly keyword: string;
-}
+import type { OpenResult, EngineResult } from '../../shared/results';
+export type { OpenResult, EngineResult } from '../../shared/results';
 export type SearchResult = OpenResult | EngineResult;
 export interface ParsedQuery {
         readonly text: string;
