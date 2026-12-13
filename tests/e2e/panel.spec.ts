@@ -70,7 +70,10 @@ test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢�
                 document.addEventListener(
                         'keydown',
                         (event) => {
-                                if (event.ctrlKey && ['n', 'p', 'k', 'g'].includes(event.key)) {
+                                if (
+                                        (event.altKey && ['n', 'p'].includes(event.key)) ||
+                                        (event.ctrlKey && ['k', 'g'].includes(event.key))
+                                ) {
                                         document.body.dataset.pageShortcut = event.key;
                                         event.preventDefault();
                                         event.stopImmediatePropagation();
@@ -91,12 +94,12 @@ test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢�
         });
         const input = page.getByRole('combobox');
         await input.fill('@');
-        await input.press('Control+n');
+        await input.press('Alt+n');
         await expect(page.getByRole('option', { name: /Bing/ })).toHaveAttribute(
                 'aria-selected',
                 'true',
         );
-        await input.press('Control+p');
+        await input.press('Alt+p');
         await expect(page.getByRole('option', { name: /Google/ })).toHaveAttribute(
                 'aria-selected',
                 'true',
@@ -111,7 +114,7 @@ test('面板优先于网页快捷键捕获选择和编辑命令，关闭后恢�
         await input.press('Control+g');
         await expect(input).toHaveCount(0);
         await expect(original).toBeFocused();
-        await original.press('Control+n');
+        await original.press('Alt+n');
         await expect.poll(() => page.evaluate(() => document.body.dataset.pageShortcut)).toBe('n');
 });
 

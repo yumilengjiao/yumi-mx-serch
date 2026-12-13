@@ -112,10 +112,11 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         if (active) void openResult(active, event.altKey || settings.openInNewTab);
                         return;
                 }
+                const isAlt = event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey;
                 const direction =
-                        event.key === 'ArrowDown' || (isControl && event.key === 'n')
+                        event.key === 'ArrowDown' || (isAlt && event.key === 'n')
                                 ? 1
-                                : event.key === 'ArrowUp' || (isControl && event.key === 'p')
+                                : event.key === 'ArrowUp' || (isAlt && event.key === 'p')
                                   ? -1
                                   : 0;
                 if (direction) {
@@ -353,8 +354,8 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                         )}
                         <footer className="palette-footer">
                                 <span>
-                                        <kbd>C-n</kbd>
-                                        <kbd>C-p</kbd> 选择 <kbd>↵</kbd>{' '}
+                                        <kbd>Alt+n</kbd>
+                                        <kbd>Alt+p</kbd> 选择 <kbd>↵</kbd>{' '}
                                         {active?.kind === 'engine'
                                                 ? '确认引擎'
                                                 : active?.kind === 'search'

@@ -52,7 +52,7 @@ test('选择引擎后 Enter 新建搜索标签页并保留原页面', async ({ p
                 const input = page.getByRole('combobox');
                 await input.fill('@');
                 await expect(page.getByRole('option')).toHaveCount(5);
-                await input.press('Control+n');
+                await input.press('Alt+n');
                 await expect(page.getByRole('option', { name: /Bing/ })).toHaveAttribute(
                         'aria-selected',
                         'true',
