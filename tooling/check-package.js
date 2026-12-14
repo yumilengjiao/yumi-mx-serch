@@ -24,6 +24,24 @@ for (const browser of ['chromium', 'firefox']) {
                 `${browser} 构建版本不一致`
         );
         assert.equal(manifest.manifest_version, 3);
+        const gecko = manifest.browser_specific_settings?.gecko;
+        if (browser === 'firefox') {
+                assert.deepEqual(
+                        gecko?.data_collection_permissions,
+                        { required: ['searchTerms'] },
+                        'Firefox 必须声明网络搜索会传递搜索词',
+                );
+                assert.ok(
+                        Number.parseInt(gecko.strict_min_version, 10) >= 140,
+                        'Firefox 内置数据同意提示需要桌面版 140 或更高版本',
+                );
+        } else {
+                assert.equal(
+                        gecko,
+                        undefined,
+                        'Chromium 不应包含 Firefox 专用配置'
+                );
+        }
         for (const icons of [manifest.icons, manifest.action?.default_icon]) {
                 assert.ok(icons && Object.keys(icons).length > 0, '缺少扩展图标声明');
                 for (const [size, path] of Object.entries(icons)) {
