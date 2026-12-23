@@ -1,15 +1,10 @@
 import { useActionState, useState, type JSX } from 'react';
-import {
-        defaultSettings,
-        parseSettings,
-        type SearchEngine,
-        type Settings,
-} from '../../shared/settings';
+import { parseSettings, type Settings } from '../../shared/settings';
 import { extension } from '../../shared/extension-api';
 import { getErrorMessage, sendRequest } from '../../shared/messaging';
 import { PluginSettings } from '../../plugins/PluginSettings';
 import { AppearanceSettings } from '../appearance/AppearanceSettings';
-import { EngineRow } from './EngineRow';
+import { EngineSettings, type EngineConfiguration } from './EngineSettings';
 import { ShortcutSettings } from './ShortcutSettings';
 
 interface OptionsProps {
@@ -43,26 +38,15 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                 '',
         );
 
-        function updateEngine(engine: SearchEngine) {
+        async function saveEngines(configuration: EngineConfiguration) {
+                const saved = parseSettings(await sendRequest({ type: 'settings:get' }));
+                const next = parseSettings({ ...saved, ...configuration });
+                await sendRequest({ type: 'settings:save', settings: next });
                 setSettings((current) => ({
                         ...current,
-                        engines: current.engines.map((item) =>
-                                item.id === engine.id ? engine : item,
-                        ),
+                        engines: next.engines,
+                        defaultEngineId: next.defaultEngineId,
                 }));
-        }
-        function removeEngine(id: string) {
-                setSettings((current) => {
-                        const engines = current.engines.filter((engine) => engine.id !== id);
-                        return {
-                                ...current,
-                                engines,
-                                defaultEngineId:
-                                        current.defaultEngineId === id
-                                                ? (engines[0]?.id ?? '')
-                                                : current.defaultEngineId,
-                        };
-                });
         }
         async function changePermission(source: 'bookmarks' | 'history') {
                 try {
@@ -80,22 +64,6 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                         setPermissionMessage(getErrorMessage(error));
                 }
         }
-        const engineRows = settings.engines.map((engine) => (
-                <EngineRow
-                        key={engine.id}
-                        engine={engine}
-                        isDefault={settings.defaultEngineId === engine.id}
-                        canDelete={settings.engines.length > 1}
-                        onChange={updateEngine}
-                        onDefault={() =>
-                                setSettings((current) => ({
-                                        ...current,
-                                        defaultEngineId: engine.id,
-                                }))
-                        }
-                        onDelete={() => removeEngine(engine.id)}
-                />
-        ));
         return (
                 <main className="options-shell">
                         <header className="options-header">
@@ -103,38 +71,16 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                 <a href="index.html">返回搜索 ↗</a>
                         </header>
                         <AppearanceSettings shortcuts={settings.shortcuts} />
+                        <EngineSettings
+                                configuration={{
+                                        engines: settings.engines,
+                                        defaultEngineId: settings.defaultEngineId,
+                                }}
+                                onSave={saveEngines}
+                                disabled={isPending}
+                        />
                         <form action={saveAction}>
                                 <fieldset disabled={isPending} className="settings-fields">
-                                        <section className="settings-section">
-                                                <h2>搜索引擎</h2>
-                                                <p>
-                                                        输入 @ 选择引擎，空格后输入搜索词，例如{' '}
-                                                        <code>@gh react</code>。地址中的{' '}
-                                                        <code>{'{query}'}</code> 会替换为搜索词。
-                                                </p>
-                                                <div className="engine-list">{engineRows}</div>
-                                                <button
-                                                        type="button"
-                                                        className="secondary"
-                                                        disabled={settings.engines.length >= 30}
-                                                        onClick={() =>
-                                                                setSettings((current) => ({
-                                                                        ...current,
-                                                                        engines: [
-                                                                                ...current.engines,
-                                                                                {
-                                                                                        id: crypto.randomUUID(),
-                                                                                        name: '',
-                                                                                        keyword: '',
-                                                                                        template: '',
-                                                                                },
-                                                                        ],
-                                                                }))
-                                                        }
-                                                >
-                                                        + 添加搜索引擎
-                                                </button>
-                                        </section>
                                         <section className="settings-section">
                                                 <h2>搜索来源</h2>
                                                 <p>
@@ -285,20 +231,6 @@ export function Options({ initialSettings, initialPermissions }: OptionsProps): 
                                         <div className="settings-actions">
                                                 <button type="submit" className="primary">
                                                         {isPending ? '正在保存…' : '保存设置'}
-                                                </button>
-                                                <button
-                                                        type="button"
-                                                        className="secondary"
-                                                        onClick={() =>
-                                                                setSettings((current) => ({
-                                                                        ...current,
-                                                                        engines: defaultSettings.engines,
-                                                                        defaultEngineId:
-                                                                                defaultSettings.defaultEngineId,
-                                                                }))
-                                                        }
-                                                >
-                                                        恢复默认引擎
                                                 </button>
                                                 <span role="status">{status}</span>
                                         </div>

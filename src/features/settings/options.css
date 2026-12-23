@@ -56,6 +56,62 @@ code {
                 14px ui-monospace,
                 monospace;
 }
+.engine-dialog {
+        width: min(720px, calc(100% - 28px));
+        max-height: calc(100dvh - 28px);
+        padding: 0;
+        overflow: auto;
+        color: inherit;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 16px 60px #26313d38;
+}
+.engine-dialog::backdrop {
+        background: #10141c70;
+}
+.engine-form {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        max-height: calc(100dvh - 30px);
+        min-height: 230px;
+        min-width: 0;
+        border: 0;
+        margin: 0;
+        padding: 0;
+}
+.engine-dialog-header,
+.engine-dialog-content,
+.engine-dialog-footer {
+        padding: 16px clamp(12px, 4vw, 24px);
+}
+.engine-dialog-header {
+        border-bottom: 1px solid var(--border);
+}
+.engine-dialog-header h2 {
+        margin: 0;
+}
+.engine-dialog-content {
+        overflow: auto;
+        overscroll-behavior: contain;
+}
+.engine-dialog-content > p {
+        margin: 0;
+        color: var(--muted);
+}
+.engine-dialog-footer {
+        border-top: 1px solid var(--border);
+}
+.engine-dialog-footer [role='alert'] {
+        color: #a52b34;
+        margin: 0 0 10px;
+}
+.engine-dialog-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 10px;
+}
 .engine-list {
         display: grid;
         gap: 12px;

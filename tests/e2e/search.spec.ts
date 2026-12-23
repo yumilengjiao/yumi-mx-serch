@@ -134,18 +134,30 @@ test.describe('网页面板', () => {
 
 test('自定义引擎保存后重载仍可搜索', async ({ page, extensionId }) => {
         await page.goto(`chrome-extension://${extensionId}/options.html`);
-        await page.getByRole('button', { name: '+ 添加搜索引擎' }).click();
-        const engine = page.getByRole('group', { name: '新搜索引擎', exact: true });
+        const manage = page.getByRole('button', { name: '管理搜索引擎', exact: true });
+        const dialog = page.getByRole('dialog', { name: '管理搜索引擎' });
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole('textbox', { name: '搜索地址', exact: true })).toHaveCount(0);
+        const preference = page.getByRole('checkbox', { name: /直接访问网址/ });
+        await expect(preference).toBeChecked();
+        await preference.uncheck();
+        await manage.click();
+        await dialog.getByRole('button', { name: '+ 添加搜索引擎' }).click();
+        const engine = dialog.getByRole('group', { name: '新搜索引擎', exact: true });
         await engine.getByLabel('关键字', { exact: true }).fill('docs');
         await engine
                 .getByLabel('搜索地址', { exact: true })
                 .fill('https://example.com/search?q={query}');
         await engine.getByLabel('名称', { exact: true }).fill('本地测试引擎');
-        await page.getByRole('button', { name: '保存设置', exact: true }).click();
-        await expect(page.getByRole('status').filter({ hasText: '设置已保存。' })).toBeVisible();
+        await dialog.getByRole('button', { name: '保存搜索引擎', exact: true }).click();
+        await expect(dialog).toBeHidden();
+        await expect(manage).toBeFocused();
+        await expect(preference).not.toBeChecked();
         await page.reload();
+        await expect(preference).toBeChecked();
+        await manage.click();
         await expect(
-                page
+                dialog
                         .getByRole('group', { name: '本地测试引擎', exact: true })
                         .getByLabel('关键字', { exact: true }),
         ).toHaveValue('docs');
@@ -154,13 +166,45 @@ test('自定义引擎保存后重载仍可搜索', async ({ page, extensionId })
         await expect(page.getByRole('option')).toContainText('使用 本地测试引擎 搜索');
 });
 
+test('在弹窗里切换默认引擎、删除引擎并恢复默认配置', async ({ page, extensionId }) => {
+        await page.goto(`chrome-extension://${extensionId}/options.html`);
+        const manage = page.getByRole('button', { name: '管理搜索引擎' });
+        const dialog = page.getByRole('dialog', { name: '管理搜索引擎' });
+        const github = dialog.getByRole('group', { name: 'GitHub', exact: true });
+        const save = dialog.getByRole('button', { name: '保存搜索引擎' });
+        await manage.click();
+        await github.getByRole('button', { name: '设为默认' }).click();
+        await dialog.getByRole('button', { name: '删除 Bing' }).click();
+        await save.click();
+        await expect(dialog).toBeHidden();
+        await manage.click();
+        await expect(github.getByRole('button', { name: '默认引擎', pressed: true })).toBeVisible();
+        await expect(dialog.getByRole('group', { name: 'Bing', exact: true })).toHaveCount(0);
+        await dialog.getByRole('button', { name: '恢复默认引擎' }).click();
+        await save.click();
+        await expect(dialog).toBeHidden();
+        await manage.click();
+        await expect(dialog.getByRole('group', { name: 'Bing', exact: true })).toBeVisible();
+        const google = dialog.getByRole('group', { name: 'Google', exact: true });
+        await expect(google.getByRole('button', { name: '默认引擎', pressed: true })).toBeVisible();
+});
+
 test('重复关键字保存失败且保留用户输入', async ({ page, extensionId }) => {
         await page.goto(`chrome-extension://${extensionId}/options.html`);
-        const engine = page.getByRole('group', { name: 'GitHub', exact: true });
-        await engine.getByLabel('关键字', { exact: true }).fill('g');
-        await page.getByRole('button', { name: '保存设置', exact: true }).click();
-        await expect(
-                page.getByRole('status').filter({ hasText: '搜索引擎的 ID 和关键字必须唯一' }),
-        ).toBeVisible();
-        await expect(engine.getByLabel('关键字', { exact: true })).toHaveValue('g');
+        const manage = page.getByRole('button', { name: '管理搜索引擎', exact: true });
+        await manage.click();
+        const dialog = page.getByRole('dialog', { name: '管理搜索引擎' });
+        const keyword = dialog
+                .getByRole('group', { name: 'GitHub', exact: true })
+                .getByLabel('关键字', { exact: true });
+        await keyword.fill('g');
+        await dialog.getByRole('button', { name: '保存搜索引擎', exact: true }).click();
+        await expect(dialog.getByRole('alert')).toContainText('搜索引擎的 ID 和关键字必须唯一');
+        await expect(keyword).toHaveValue('g');
+        await keyword.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(manage).toBeFocused();
+        await manage.click();
+        await expect(keyword).toHaveValue('gh');
+        await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
