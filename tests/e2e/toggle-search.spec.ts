@@ -34,9 +34,7 @@ function tabState(worker: Worker) {
         );
 }
 
-test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗口', async ({ page, worker }) => {
-        const url = 'chrome://newtab/';
-        await page.goto(url);
+async function expectToolbarPopup(worker: Worker, url: string) {
         const before = await tabState(worker);
         await toggleSearch(worker, url);
         await expect
@@ -51,6 +49,58 @@ test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗�
                 .toHaveLength(1);
         expect(await tabState(worker)).toEqual(before);
         expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
+}
+
+test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗口', async ({ page, worker }) => {
+        const url = 'chrome://newtab/';
+        await page.goto(url);
+        await expectToolbarPopup(worker, url);
+});
+
+test('没有文档根节点时使用工具栏搜索弹窗', async ({ page, worker }) => {
+        const url = 'https://local.yumi.test/empty';
+        await page.route(url, (route) =>
+                route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+        );
+        await page.goto(url);
+        await page.evaluate(() => document.documentElement.remove());
+        await expectToolbarPopup(worker, url);
+        expect(await page.evaluate(() => document.documentElement === null)).toBe(true);
+});
+
+test('网页仍在解析 head 时即可输入，加载完成后保留面板', async ({ page, worker }) => {
+        const url = 'https://local.yumi.test/slow';
+        const blocker = Promise.withResolvers<void>();
+        await page.route(`${url}.js`, async (route) => {
+                await blocker.promise;
+                await route.fulfill({ contentType: 'text/javascript', body: '' });
+        });
+        await page.route(url, (route) =>
+                route.fulfill({
+                        contentType: 'text/html',
+                        body: '<!doctype html><head><script src="/slow.js"></script></head><body>Ready</body>',
+                }),
+        );
+        const request = page.waitForRequest(`${url}.js`);
+        await page.goto(url, { waitUntil: 'commit' });
+        await request;
+        const input = page.getByRole('combobox');
+        try {
+                await toggleSearch(worker, url);
+                await expect(input).toBeFocused();
+                await input.fill('early');
+                expect(
+                        await page.evaluate(
+                                () => document.readyState === 'loading' && !document.body,
+                        ),
+                ).toBe(true);
+        } finally {
+                blocker.resolve();
+        }
+        await page.waitForLoadState('load');
+        await expect(input).toHaveValue('early');
+        await input.press('Escape');
+        await expect(input).toHaveCount(0);
 });
 
 test('快捷键在原网页显示模糊蒙版并在再次触发时恢复焦点', async ({ page, worker }) => {
