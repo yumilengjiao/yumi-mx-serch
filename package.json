@@ -1,6 +1,6 @@
 {
         "name": "yumi-mx-search",
-        "version": "0.2.1",
+        "version": "0.2.2",
         "description": "Emacs-style browser search with configurable engines, built-in themes and keyboard navigation for Chromium and Firefox.",
         "license": "Apache-2.0",
         "repository": {

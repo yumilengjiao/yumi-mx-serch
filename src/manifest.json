@@ -3,7 +3,7 @@
         "manifest_version": 3,
         "name": "Yumi M-x Search",
         "description": "Search the web and find open tabs, bookmarks, and browsing history with an Emacs-style search palette.",
-        "version": "0.2.1",
+        "version": "0.2.2",
         "minimum_chrome_version": "120",
         "icons": {
                 "16": "favicon/icon-16.png",
