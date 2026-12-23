@@ -324,6 +324,17 @@ body.popup-page {
         background: #10141c70;
         backdrop-filter: blur(5px);
 }
+@media (prefers-reduced-motion: no-preference) {
+        .overlay::backdrop {
+                animation: reveal-backdrop 240ms ease-out;
+        }
+}
+@keyframes reveal-backdrop {
+        from {
+                background-color: transparent;
+                backdrop-filter: blur(0px);
+        }
+}
 .overlay .palette {
         width: min(800px, 100%);
         height: min(520px, calc(100dvh - 40px));

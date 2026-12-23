@@ -103,8 +103,55 @@ test('网页仍在解析 head 时即可输入，加载完成后保留面板', as
         await expect(input).toHaveCount(0);
 });
 
-test('快捷键在原网页显示模糊蒙版并在再次触发时恢复焦点', async ({ page, worker }) => {
+test('唤出面板时网页背景从清晰逐渐变模糊', async ({ page, worker }) => {
         const url = 'https://local.yumi.test/';
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.route(url, (route) =>
+                route.fulfill({ contentType: 'text/html', body: '<!doctype html><h1>原网页</h1>' }),
+        );
+        await page.goto(url);
+        await page.evaluate(() => {
+                const observer = new MutationObserver(() => {
+                        const dialog = document
+                                .querySelector('[data-yumi-mx-root]')
+                                ?.shadowRoot?.querySelector('dialog[open]');
+                        if (!dialog) return;
+                        observer.disconnect();
+                        for (const animation of dialog.getAnimations({ subtree: true })) {
+                                animation.pause();
+                        }
+                });
+                observer.observe(document.documentElement, { childList: true });
+        });
+        await toggleSearch(worker, url);
+        const dialog = page.getByRole('dialog', { name: 'Yumi 搜索' });
+        const { start, middle, end } = await dialog.evaluate((element) => {
+                const [animation] = element.getAnimations({ subtree: true });
+                const duration = animation?.effect?.getComputedTiming().activeDuration;
+                if (!animation || typeof duration !== 'number' || duration <= 0)
+                        throw new Error('蒙版没有入场动画');
+                const sample = (progress: number) => {
+                        animation.currentTime = progress * duration;
+                        const style = getComputedStyle(element, '::backdrop');
+                        return {
+                                blur: Number.parseFloat(style.backdropFilter.slice('blur('.length)),
+                                color: style.backgroundColor,
+                        };
+                };
+                return { start: sample(0), middle: sample(0.5), end: sample(0.99) };
+        });
+        expect(start.blur).toBe(0);
+        expect(start.color).toBe('rgba(0, 0, 0, 0)');
+        expect(middle.blur).toBeGreaterThan(0);
+        expect(middle.blur).toBeLessThan(end.blur);
+        expect(middle.color).not.toBe(start.color);
+        expect(middle.color).not.toBe(end.color);
+        expect(end.blur).toBeCloseTo(5);
+});
+
+test('减少动态效果时直接显示蒙版，关闭后恢复原网页焦点', async ({ page, worker }) => {
+        const url = 'https://local.yumi.test/';
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.route(url, (route) =>
                 route.fulfill({
                         contentType: 'text/html; charset=utf-8',
@@ -124,7 +171,8 @@ test('快捷键在原网页显示模糊蒙版并在再次触发时恢复焦点',
                                 const backdrop = getComputedStyle(element, '::backdrop');
                                 return (
                                         element.matches(':modal') &&
-                                        backdrop.backdropFilter.includes('blur(') &&
+                                        backdrop.animationName === 'none' &&
+                                        backdrop.backdropFilter === 'blur(5px)' &&
                                         backdrop.backgroundColor !== 'rgba(0, 0, 0, 0)'
                                 );
                         }),
