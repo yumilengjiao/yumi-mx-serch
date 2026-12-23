@@ -6,7 +6,10 @@ import type { OpenResult } from './model';
 export interface SearchGateway {
         loadSettings(): Promise<Settings>;
         search(text: string): Promise<SearchResponse>;
-        open(result: OpenResult, newTab: boolean): Promise<void>;
+        open(
+                result: OpenResult,
+                options: { newTab: boolean; reuseExisting: boolean },
+        ): Promise<void>;
         openOptions(): Promise<void>;
 }
 export const searchGateway: SearchGateway = {
@@ -16,11 +19,11 @@ export const searchGateway: SearchGateway = {
         async search(text) {
                 return parseSearchResponse(await sendRequest({ type: 'search', text }));
         },
-        async open(result, newTab) {
+        async open(result, options) {
                 await sendRequest({
                         type: 'open',
                         url: result.url,
-                        newTab,
+                        ...options,
                         ...(result.tabId === undefined ? {} : { tabId: result.tabId }),
                 });
         },

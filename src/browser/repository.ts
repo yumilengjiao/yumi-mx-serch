@@ -102,28 +102,41 @@ export async function openDestination(options: {
         readonly tabId?: number;
         readonly newTab: boolean;
         readonly originTabId?: number;
+        readonly reuseExisting?: boolean;
 }): Promise<void> {
         if (!isSafeUrl(options.url)) throw new Error('只能打开 HTTP 或 HTTPS 地址。');
-        if (options.tabId !== undefined && !options.newTab) {
-                const tab = await extension.tabs.update(options.tabId, { active: true });
+        let targetId = options.newTab ? undefined : options.tabId;
+        const origin =
+                options.originTabId === undefined
+                        ? (await extension.tabs.query({ active: true, currentWindow: true }))[0]
+                        : await extension.tabs.get(options.originTabId);
+        if (options.reuseExisting && targetId === undefined && origin) {
+                const url = new URL(options.url).href;
+                const matches = (await extension.tabs.query({})).filter(
+                        (tab) =>
+                                tab.incognito === origin.incognito &&
+                                (tab.pendingUrl || tab.url) === url,
+                );
+                targetId = (
+                        matches.find((tab) => tab.id === origin.id) ??
+                        matches.find((tab) => tab.windowId === origin.windowId) ??
+                        matches[0]
+                )?.id;
+        }
+        if (targetId !== undefined) {
+                const tab = await extension.tabs.update(targetId, { active: true });
                 if (!tab) throw new Error('标签页已关闭。');
                 await extension.windows.update(tab.windowId, { focused: true });
                 return;
         }
         if (options.newTab) {
-                const origin =
-                        options.originTabId === undefined
-                                ? undefined
-                                : await extension.tabs.get(options.originTabId);
                 await extension.tabs.create({
                         url: options.url,
                         ...(origin ? { windowId: origin.windowId } : {}),
                 });
                 return;
         }
-        const originTabId =
-                options.originTabId ??
-                (await extension.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+        const originTabId = origin?.id;
         if (originTabId === undefined) throw new Error('找不到当前标签页。');
         await extension.tabs.update(originTabId, { url: options.url });
 }

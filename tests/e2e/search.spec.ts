@@ -70,6 +70,68 @@ test('标签页来源显示真实标签页并切换到已打开页面', async ({
                 .toBe('https://local.yumi.test/');
 });
 
+test.describe('网页面板', () => {
+        test.use({ allowFixtureInjection: true });
+        test('直接输入已打开的网址切换原标签页并保留内容，Alt+Enter 仍可新建', async ({
+                context,
+                worker,
+                page,
+        }) => {
+                const url = 'https://local.yumi.test/docs?q=one#intro';
+                await context.route('https://local.yumi.test/**', (route) =>
+                        route.fulfill({ contentType: 'text/html', body: '<input>' }),
+                );
+                const target = await context.newPage();
+                await target.goto(url);
+                await target.getByRole('textbox').fill('未保存');
+                const other = await context.newPage();
+                await other.goto(url.replace('#intro', '#other'));
+                await page.goto('https://local.yumi.test/original');
+                const before = context.pages().length;
+                for (const key of ['Enter', 'Alt+Enter']) {
+                        await page.bringToFront();
+                        await worker.evaluate(async () => {
+                                const [tab] = await chrome.tabs.query({
+                                        url: 'https://local.yumi.test/original',
+                                });
+                                if (tab?.id === undefined) throw new Error('测试标签页不存在');
+                                await chrome.scripting.executeScript({
+                                        target: { tabId: tab.id },
+                                        files: ['src/content.js'],
+                                });
+                        });
+                        const input = page.getByRole('combobox');
+                        await input.fill('local.yumi.test/docs?q=one#intro');
+                        await expect(
+                                page.getByRole('option', { name: /直接打开网址/ }),
+                        ).toHaveAttribute('aria-selected', 'true');
+                        if (key === 'Enter') {
+                                await input.press(key);
+                                await expect
+                                        .poll(() =>
+                                                worker.evaluate(
+                                                        async () =>
+                                                                (
+                                                                        await chrome.tabs.query({
+                                                                                active: true,
+                                                                                currentWindow: true,
+                                                                        })
+                                                                )[0]?.url,
+                                                ),
+                                        )
+                                        .toBe(url);
+                                await expect(input).toHaveCount(0);
+                                expect(context.pages()).toHaveLength(before);
+                                await expect(target.getByRole('textbox')).toHaveValue('未保存');
+                        } else {
+                                const opened = context.waitForEvent('page');
+                                await input.press(key);
+                                await expect(await opened).toHaveURL(url);
+                        }
+                }
+        });
+});
+
 test('自定义引擎保存后重载仍可搜索', async ({ page, extensionId }) => {
         await page.goto(`chrome-extension://${extensionId}/options.html`);
         await page.getByRole('button', { name: '+ 添加搜索引擎' }).click();

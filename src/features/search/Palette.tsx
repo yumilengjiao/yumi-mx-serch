@@ -123,6 +123,7 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
         const searchTarget = settings.searchInNewTab ? '新标签页' : '当前标签页';
         function opensInNewTab(kind: SearchResult['kind']) {
                 if (kind === 'search') return settings.searchInNewTab;
+                if (kind === 'tabs') return false;
                 if (kind === 'url') return settings.urlInNewTab;
                 return settings.openInNewTab;
         }
@@ -144,7 +145,10 @@ export function Palette({ gateway, onClose }: PaletteProps): JSX.Element {
                 setIsOpening(true);
                 setError('');
                 try {
-                        await gateway.open(result, forceNewTab || opensInNewTab(result.kind));
+                        await gateway.open(result, {
+                                newTab: forceNewTab || opensInNewTab(result.kind),
+                                reuseExisting: !forceNewTab,
+                        });
                         onClose();
                 } catch (caught) {
                         setError(getErrorMessage(caught));

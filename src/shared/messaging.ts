@@ -25,6 +25,7 @@ export type Request =
                   readonly url: string;
                   readonly tabId?: number;
                   readonly newTab: boolean;
+                  readonly reuseExisting: boolean;
           }
         | { readonly type: 'options:open' };
 export interface SearchResponse {
@@ -65,6 +66,7 @@ export function parseRequest(value: unknown): Request {
                 value.type === 'open' &&
                 typeof value.url === 'string' &&
                 typeof value.newTab === 'boolean' &&
+                typeof value.reuseExisting === 'boolean' &&
                 (value.tabId === undefined ||
                         (typeof value.tabId === 'number' &&
                                 Number.isSafeInteger(value.tabId) &&
@@ -74,6 +76,7 @@ export function parseRequest(value: unknown): Request {
                         type: value.type,
                         url: value.url,
                         newTab: value.newTab,
+                        reuseExisting: value.reuseExisting,
                         ...(value.tabId === undefined ? {} : { tabId: value.tabId }),
                 };
         }
