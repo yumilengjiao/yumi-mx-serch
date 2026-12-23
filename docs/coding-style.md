@@ -1,10 +1,10 @@
-# 代码与文本规范
+# Coding style
 
-所有手写代码、样式和配置文件统一使用 UTF-8 编码、LF 换行和空格缩进，每级缩进为 **8 个空格**。禁止使用 Tab 字符缩进。文件末尾保留一个换行，清理行尾空格；Markdown 为表达换行而保留的两个空格除外。自动生成的锁文件和构建产物保持工具生成的格式。
+Use UTF-8, LF line endings, and **8 spaces** per indentation level in handwritten code, stylesheets, and configuration. Do not indent with tabs. End files with a single newline and remove trailing spaces except for intentional Markdown line breaks. Keep generated files, including lockfiles and build artifacts, in the generator's format.
 
-## 函数与方法参数
+## Function and method parameters
 
-函数、方法、构造函数和箭头函数的形参，以及函数、方法调用的实参，**超过 2 个时必须垂直排列**：左括号后换行，每个参数独占一行，右括号另起一行并与调用或声明所在层级对齐。参数只有 0–2 个时允许单行；行太长时也可以换行。保留多行参数列表的尾随逗号（剩余参数等语法不允许的情况除外）。
+When a function, method, constructor, or arrow function declares **more than two parameters**, or a call passes **more than two arguments**, use a vertical list: break after the opening parenthesis, put one item on each line, and put the closing parenthesis on its own aligned line. Lists of up to two items may stay on one line or wrap if needed. Keep trailing commas in multiline lists where the syntax allows them.
 
 ```ts
 function buildResult(
@@ -16,18 +16,18 @@ function buildResult(
 }
 
 const result = buildResult(
-        '示例',
+        'Example',
         'https://example.com',
         'history',
 );
 ```
 
-## 语言与工程
+## Language and tooling
 
-使用现代 ECMAScript 2026 写法，默认使用 `const`，仅在需要重新赋值时使用 `let`，禁止 `var`。TypeScript 开启严格模式，不使用 `any` 绕过边界校验。每个代码文件最多 600 行，按职责拆分。
+Use modern ECMAScript 2026 syntax. Prefer `const`; use `let` only for reassignment, and do not use `var`. Use strict TypeScript and do not bypass type checking with `any`. Keep each code file at or below 600 lines and split files by responsibility.
 
-`.editorconfig` 约束编辑器的基础文本行为，格式工具负责缩进、换行等排版，ESLint 负责语法和多参数垂直排列检查。EditorConfig 本身无法表达函数参数数量规则，不能代替 ESLint。
+`.editorconfig` sets basic editor behavior, the formatter handles layout, and ESLint checks syntax and vertical parameter lists. EditorConfig cannot express rules based on the number of parameters.
 
-## 提交
+## Commits
 
-每完成一项小功能或模块，执行对应的检查后独立提交。提交信息使用 `feat: ...`、`fix: ...`、`chore: ...`、`docs: ...`、`test: ...` 等类型前缀，只描述内容和改动，不使用 emoji 或无关庆贺内容。规范变更单独提交。
+Commit each completed feature or module separately after the relevant checks pass. Use a type prefix such as `feat:`, `fix:`, `chore:`, `docs:`, or `test:`. Describe the change without emoji or unrelated remarks. Commit changes to project conventions separately.

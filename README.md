@@ -4,36 +4,48 @@
 
 <h1 align="center">Yumi M-x Search</h1>
 
-<p align="center">一个 Emacs 风格的浏览器扩展，用同一个搜索框搜索网络、标签页、书签和历史记录。</p>
+<p align="center">An Emacs-style search palette for Chromium and Firefox. Search the web and find open tabs, bookmarks, and browsing history from one keyboard-driven interface.</p>
 
 <p align="center">
-        <img src="https://img.shields.io/badge/Browser-Chromium%20%7C%20Firefox-69b5f8?style=for-the-badge" alt="Chromium 和 Firefox" />
+        <img src="https://img.shields.io/badge/Browser-Chromium%20%7C%20Firefox-69b5f8?style=for-the-badge" alt="Chromium and Firefox" />
         <img src="https://img.shields.io/badge/Language-TypeScript-ff79a8?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" />
-        <img src="https://img.shields.io/badge/UI-React%20%2B%20Vite-ffe083?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React 和 Vite" />
+        <img src="https://img.shields.io/badge/UI-React%20%2B%20Vite-ffe083?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React and Vite" />
 </p>
 
-![Yumi M-x Search 在 GitHub 页面中央显示搜索面板，背景为模糊的网页](docs/images/search-panel.png)
+![The Yumi M-x Search palette centered over a blurred GitHub page](docs/images/search-panel.png)
 
-## 下载与安装
+## What you can do
 
-下载并解压 [GitHub Releases](https://github.com/yumilengjiao/yumi-mx-serch/releases) 中对应浏览器的扩展包。
+- Press `Alt+X` to open or close the palette, navigate with Emacs-style shortcuts, and press `Enter` to act on the selected result. You can customize the shortcuts in the extension settings.
+- Type `@` to choose a search engine, or enter a keyword such as `g` followed by a space and your query. Use the search engine manager in Settings to add engines, edit their keywords and URLs, or change the default engine.
+- Start a query with `%` for open tabs, `*` for bookmarks, or `#` for browsing history. Bookmark and history access require optional permissions. Type `>` to list commands from enabled plugins.
+- Search and direct navigation open a new tab by default. If the exact URL is already open, the palette switches to that tab; `Alt+Enter` forces a new tab.
+- Customize the palette with built-in themes or a solid color. On ordinary pages, it appears over a blurred backdrop. When the palette cannot attach to the page, it uses the toolbar popup or a standalone search window on older Firefox versions.
 
-- [Chromium / Chrome / Edge](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-chromium.zip) · 在扩展管理页开启开发者模式，加载解压后的目录。
-- [Firefox](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-firefox.zip) · 在 `about:debugging#/runtime/this-firefox` 点击「临时载入附加组件」，选择解压目录中的 `manifest.json`。重启后需重新加载。
+## Install
 
-## 开发与构建
+Download and extract the build for your browser from [GitHub Releases](https://github.com/yumilengjiao/yumi-mx-serch/releases).
 
-使用 Node.js 26 和 pnpm 12，在项目根目录运行以下命令。
+- [Chromium / Chrome / Edge](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-chromium.zip): Open the browser's extensions page, enable **Developer mode**, choose **Load unpacked**, and select the extracted directory containing `manifest.json`.
+- [Firefox](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-firefox.zip): Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` from the extracted directory. A temporary add-on must be loaded again after Firefox restarts.
+
+## Develop and build
+
+Use Node.js 26 and pnpm 12. From the repository root, run:
 
 ```sh
 pnpm install
 pnpm build:all
 ```
 
-构建产物位于 `dist/chromium/` 和 `dist/firefox/`。本地开发运行 `pnpm dev`（Chromium）或 `pnpm dev:firefox`（Firefox）。
+For local testing, load `dist/chromium/` in Chromium or `dist/firefox/manifest.json` in Firefox. After rebuilding, click **Reload** on the installed extension; there is no need to select the directory again. Use `pnpm build` for Chromium only or `pnpm build:firefox` for Firefox only. For development mode, use `pnpm dev` or `pnpm dev:firefox`.
 
-[手动验证网页没有 HTML 时仍能打开搜索](docs/test-no-dom.md)
+- [Architecture](docs/architecture.md)
+- [Plugin Development API](docs/plugins.md)
+- [Manual test: open search without an HTML root](docs/test-no-dom.md)
+- [Coding style](docs/coding-style.md)
+- [npm publishing](docs/npm-publishing.md)
 
-## 许可证
+## License
 
-本项目采用 [Apache License 2.0](LICENSE)。
+Licensed under the [Apache License 2.0](LICENSE).

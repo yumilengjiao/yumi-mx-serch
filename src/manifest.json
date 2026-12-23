@@ -2,7 +2,7 @@
         "$schema": "https://json.schemastore.org/chrome-manifest.json",
         "manifest_version": 3,
         "name": "Yumi M-x Search",
-        "description": "用 Emacs 风格的键盘操作搜索网络、标签页、书签与历史记录。",
+        "description": "Search the web and find open tabs, bookmarks, and browsing history with an Emacs-style search palette.",
         "version": "0.2.1",
         "minimum_chrome_version": "120",
         "icons": {
@@ -20,7 +20,7 @@
         "commands": {
                 "toggle-search": {
                         "suggested_key": { "default": "Alt+X" },
-                        "description": "打开或关闭 Yumi 搜索"
+                        "description": "Open or close Yumi search"
                 }
         },
         "action": {

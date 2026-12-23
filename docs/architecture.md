@@ -1,44 +1,44 @@
-# 技术选型记录
+# Architecture and technology choices
 
-## 目标与边界
+## Goals and scope
 
-使用 pnpm、React、TypeScript、Vite 实现 Emacs 风格浏览器搜索。为 Chromium 和 Firefox 分别生成 Manifest V3 产物，提供网页内面板、工具栏弹窗和设置页面。浏览器不允许扩展直接替换原生地址栏。
+Yumi M-x Search uses pnpm, React, TypeScript, and Vite to provide an Emacs-style browser search experience. Separate Manifest V3 builds for Chromium and Firefox provide an in-page palette, a toolbar popup, and a settings page. Browser extensions cannot directly replace the native address bar.
 
-## 依赖调研
+## Dependency evaluation
 
-2026-12-12 通过 npm registry 查询稳定版本、发布时间、peerDependencies 和官方 README：
+Stable versions, release dates, peer dependencies, and upstream READMEs were checked against the npm registry on December 12, 2026:
 
-| 组件                | 选型           | 依据                                                              |
-| ------------------- | -------------- | ----------------------------------------------------------------- |
-| React / React DOM   | 19.3.1         | 当前稳定版                                                        |
-| Vite                | 8.4.2          | 当前稳定版                                                        |
-| TypeScript          | 6.0.3          | typescript-eslint 8.75 支持 `<6.1`，暂不采用最新 7.0.2            |
-| CRXJS               | 3.0.0          | 2026-09-24 发布，声明兼容 Vite 8，直接沿用 Vite 配置              |
-| WXT                 | 未采用         | 0.21.5 于 2026-10-26 发布，仍在维护，但当前不需要额外框架约定     |
-| React Compiler      | 1.0.0          | 稳定 Babel 实现；暂不采用 plugin-react 标记为实验性的 Rust 编译器 |
-| ESLint              | 9.39.5         | eslint-plugin-react 7.37.5 尚未声明兼容 ESLint 10                 |
-| Vitest / Playwright | 5.1.2 / 1.66.0 | 纯逻辑测试及真实扩展关键流程测试                                  |
+| Component           | Choice         | Rationale                                                                                                                                      |
+| ------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| React / React DOM   | 19.3.1         | Stable at the time of evaluation.                                                                                                              |
+| Vite                | 8.4.2          | Stable at the time of evaluation.                                                                                                              |
+| TypeScript          | 6.0.3          | typescript-eslint 8.75 supports `<6.1`, so 7.0.2 was deferred.                                                                                 |
+| CRXJS               | 3.0.0          | Released September 24, 2026; declares Vite 8 compatibility and uses the existing Vite configuration.                                           |
+| WXT                 | Not adopted    | Version 0.21.5 was released October 26, 2026 and the project is maintained, but this extension does not need additional framework conventions. |
+| React Compiler      | 1.0.0          | Stable Babel implementation; the Rust compiler listed by plugin-react was experimental.                                                        |
+| ESLint              | 9.39.5         | eslint-plugin-react 7.37.5 did not declare ESLint 10 compatibility.                                                                            |
+| Vitest / Playwright | 5.1.2 / 1.66.0 | Test pure logic and critical workflows in a real browser.                                                                                      |
 
-查询来源：`https://registry.npmjs.org/<package>`、[CRXJS](https://github.com/crxjs/chrome-extension-tools)、[Vite React 插件文档](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react)。版本信息只代表此次查询，后续增加或升级依赖时重新核对。
+Sources: `https://registry.npmjs.org/<package>`, [CRXJS](https://github.com/crxjs/chrome-extension-tools), and the [Vite React plugin documentation](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react). These versions reflect the evaluation date; check them again before adding or upgrading dependencies.
 
-## 结构
+## Structure
 
-按搜索、设置功能划分，纯领域逻辑与 React、Chrome API 分离。浏览器 API 集中在适配层，跨上下文通信在边界校验。小规模本地状态使用 React，不额外引入全局状态库或 UI 框架。样式使用原生 CSS。
+Code is organized by feature, such as search and settings. Pure domain logic is separate from React and browser APIs. Browser APIs are accessed through adapters, and messages are validated at context boundaries. React manages small amounts of local state, with no separate global state library or UI framework. Styles use plain CSS.
 
-按需使用 activeTab + scripting 注入面板，避免申请所有网站的持久访问权。历史和书签权限由用户在设置页主动授予；基础安装仅申请标签页、存储和面板注入所需权限。
+The palette is injected on demand using `activeTab` and `scripting`, avoiding persistent access to all websites. Users grant bookmark and history permissions in Settings. The base installation requests only the permissions needed for tabs, storage, and palette injection.
 
-## 插件架构
+## Plugin architecture
 
-插件 API v1 位于 `src/plugins/api.ts`，统一描述贡献、配置、事件和服务。`runtime.ts` 管理每个面板的插件生命周期与可撤销注册，`search.ts` 组合输入转换、Provider 和结果处理，`tasks.ts` 提供协作取消与超时。领域运行时不依赖 React 或浏览器 API。
+Plugin API v1 is defined in `src/plugins/api.ts` and covers contributions, configuration, events, and services. `runtime.ts` manages each palette's plugin lifecycle and reversible registrations. `search.ts` composes input transforms, providers, and result processing; `tasks.ts` handles cooperative cancellation and timeouts. The plugin runtime does not depend on React or browser APIs.
 
-`client.ts` 与 `services.ts` 连接前端和后台能力，后台校验启用状态、能力和参数；`usePluginHost.ts` 处理配置更新与面板卸载，`slots.tsx` 和 `PluginSettings.tsx` 负责声明式显示及配置。公共 JSON 与候选类型放在 `src/shared/`，核心搜索模型不依赖插件实现。
+`client.ts` and `services.ts` connect the frontend to background services, which validate plugin state, capabilities, and arguments. `usePluginHost.ts` handles configuration changes and palette unmounting; `slots.tsx` and `PluginSettings.tsx` handle declarative UI and settings. Shared JSON and result types live in `src/shared/`; the core search model does not depend on plugin implementations.
 
-插件通过 `catalog.ts` 静态加入构建，默认停用，不引入新的运行时依赖或浏览器权限。静态可信代码模式符合现有 MV3 构建；能力声明不是恶意代码沙箱。完整契约、限制与示例见 [插件开发文档](plugins.md)。
+Plugins are bundled through `catalog.ts`, are disabled by default, and add no runtime dependencies or browser permissions. Bundling trusted code is compatible with the current Manifest V3 build; capability declarations are not a sandbox for untrusted code. See the [plugin development guide](plugins.md) for the full contract, limitations, and examples.
 
-## 影响
+## Build and verification
 
-保留标准 Vite 工作流和较少的运行时依赖。Chromium 使用 service worker，Firefox 使用模块后台脚本；运行时适配原生 `browser` / `chrome` Promise API。构建输出分别为 `dist/chromium/` 和 `dist/firefox/`，当前已通过两种构建和 Chromium 自动化运行测试，Firefox 尚待实机验证。
+Chromium uses a service worker, while Firefox uses a background module script. The runtime uses the native Promise-based `browser` or `chrome` API as appropriate. Build output goes to `dist/chromium/` and `dist/firefox/`. The project runs automated Chromium browser tests; the shortcut and no-HTML fallback were also verified in Firefox 140.0 and 162.0.2.
 
-CRXJS 的独立 IIFE 构建需要显式传入 `process.env.NODE_ENV`，否则 React 会在网页中访问不存在的 Node.js 全局变量。Vite 配置按构建或开发模式定义该值，网页注入测试覆盖这一回归。
+The standalone CRXJS IIFE build needs an explicit `process.env.NODE_ENV` definition. Without it, React would read a Node.js global that does not exist on web pages. Vite defines it based on the build or development mode, and the page injection tests cover this regression.
 
-使用 ESNext 语言检查和构建目标，遵循现代 ECMAScript 写法；使用的新 API 仍须在目标浏览器中验证。
+The language checker and build target use ESNext. Verify that newer APIs are available in the target browsers before adopting them.
