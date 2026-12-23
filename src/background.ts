@@ -1,6 +1,7 @@
 import { callPluginService, loadPluginSnapshot, savePluginPreferences } from './plugins/services';
 import { checkShortcutConflicts, currentShortcut } from './browser/shortcut-conflicts';
 import { toggleSearch } from './browser/toggle-search';
+import { searchWindowOrigin } from './browser/search-window';
 import { extension } from './shared/extension-api';
 import { loadSettings, openDestination, saveSettings, searchBrowser } from './browser/repository';
 import { getErrorMessage, parseRequest, type Response } from './shared/messaging';
@@ -36,7 +37,9 @@ async function handleRequest(
                 case 'search':
                         return searchBrowser(request.text);
                 case 'open': {
-                        const originTabId = sender.tab?.id;
+                        const originTabId =
+                                (sender.url ? searchWindowOrigin(sender.url) : undefined) ??
+                                sender.tab?.id;
                         await openDestination({
                                 ...request,
                                 ...(originTabId === undefined ? {} : { originTabId }),

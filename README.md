@@ -32,6 +32,8 @@ pnpm build:all
 
 构建产物位于 `dist/chromium/` 和 `dist/firefox/`。本地开发运行 `pnpm dev`（Chromium）或 `pnpm dev:firefox`（Firefox）。
 
+[手动验证网页没有 HTML 时仍能打开搜索](docs/test-no-dom.md)
+
 ## 许可证
 
 本项目采用 [Apache License 2.0](LICENSE)。
