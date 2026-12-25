@@ -27,7 +27,8 @@ export type Request =
                   readonly newTab: boolean;
                   readonly reuseExisting: boolean;
           }
-        | { readonly type: 'options:open' };
+        | { readonly type: 'options:open' }
+        | { readonly type: 'popup:close' };
 export interface SearchResponse {
         readonly items: readonly BrowserItem[];
         readonly warnings: readonly string[];
@@ -56,7 +57,11 @@ export function parseRequest(value: unknown): Request {
                         operation: value.operation,
                         args: parseJson(value.args),
                 };
-        if (value.type === 'settings:get' || value.type === 'options:open')
+        if (
+                value.type === 'settings:get' ||
+                value.type === 'options:open' ||
+                value.type === 'popup:close'
+        )
                 return { type: value.type };
         if (value.type === 'settings:save')
                 return { type: value.type, settings: parseSettings(value.settings) };

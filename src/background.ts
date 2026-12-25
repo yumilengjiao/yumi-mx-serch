@@ -49,6 +49,10 @@ async function handleRequest(
                 case 'options:open':
                         await extension.runtime.openOptionsPage();
                         return null;
+                case 'popup:close':
+                        if (sender.url !== extension.runtime.getURL('index.html'))
+                                throw new Error('无权关闭搜索弹窗');
+                        return null;
                 default: {
                         const exhaustive: never = request;
                         return exhaustive;
@@ -74,9 +78,23 @@ extension.runtime.onMessage.addListener(
         },
 );
 
+async function closeToolbarPopupOrToggle(tab?: chrome.tabs.Tab): Promise<void> {
+        if (extension.runtime.getContexts) {
+                const contexts = await extension.runtime.getContexts({
+                        contextTypes: [chrome.runtime.ContextType.POPUP],
+                        documentUrls: [extension.runtime.getURL('index.html')],
+                });
+                if (contexts.length > 0) {
+                        await extension.runtime.sendMessage({ type: 'popup:close' });
+                        return;
+                }
+        }
+        await toggleSearch(tab);
+}
+
 extension.commands.onCommand.addListener((command, tab) => {
         if (command !== 'toggle-search') return;
-        void toggleSearch(tab).catch((error: unknown) => {
+        void closeToolbarPopupOrToggle(tab).catch((error: unknown) => {
                 console.error('无法切换搜索面板', getErrorMessage(error));
         });
 });

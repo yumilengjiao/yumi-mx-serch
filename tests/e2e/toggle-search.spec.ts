@@ -88,6 +88,65 @@ test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗�
         await expectToolbarPopup(worker, url);
 });
 
+test('工具栏搜索弹窗收到 Alt+X 时自行关闭', async ({ page, extensionId }) => {
+        await page.addInitScript(() => {
+                Object.defineProperty(
+                        window,
+                        'close',
+                        {
+                                configurable: true,
+                                value: () => document.documentElement.setAttribute('data-closed', 'true'),
+                        }
+                );
+        });
+        await page.goto(`chrome-extension://${extensionId}/index.html`);
+        await expect(page.locator('.palette')).toBeVisible();
+        await page.keyboard.press('Alt+x');
+        await expect(page.locator('html')).toHaveAttribute('data-closed', 'true');
+});
+
+test('工具栏搜索弹窗打开时扩展命令会关闭弹窗', async ({ page, worker }) => {
+        const url = 'chrome://newtab/';
+        await page.goto(url);
+        await toggleSearch(worker, url);
+        await expect
+                .poll(() =>
+                        worker.evaluate(() =>
+                                chrome.runtime.getContexts({
+                                        contextTypes: [chrome.runtime.ContextType.POPUP],
+                                        documentUrls: [chrome.runtime.getURL('index.html')],
+                                }),
+                        ),
+                )
+                .toHaveLength(1);
+        await worker.evaluate(async (target) => {
+                const tab = (await chrome.tabs.query({ active: true })).find(
+                        (item) => item.url === target,
+                );
+                if (!tab) throw new Error(`找不到活动标签页 ${target}`);
+                function supportsDispatch(
+                        event: typeof chrome.commands.onCommand,
+                ): event is typeof event & {
+                        dispatch(command: string, commandTab: chrome.tabs.Tab): void;
+                } {
+                        return 'dispatch' in event && typeof event.dispatch === 'function';
+                }
+                const event = chrome.commands.onCommand;
+                if (!supportsDispatch(event)) throw new Error('测试浏览器不支持分发扩展命令');
+                event.dispatch('toggle-search', tab);
+        }, url);
+        await expect
+                .poll(() =>
+                        worker.evaluate(() =>
+                                chrome.runtime.getContexts({
+                                        contextTypes: [chrome.runtime.ContextType.POPUP],
+                                        documentUrls: [chrome.runtime.getURL('index.html')],
+                                }),
+                        ),
+                )
+                .toHaveLength(0);
+});
+
 test('没有文档根节点时使用工具栏搜索弹窗', async ({ page, worker }) => {
         const url = 'https://local.yumi.test/empty';
         await page.route(url, (route) =>
