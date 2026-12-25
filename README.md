@@ -27,7 +27,8 @@
 Download and extract the build for your browser from [GitHub Releases](https://github.com/yumilengjiao/yumi-mx-serch/releases).
 
 - [Chromium / Chrome / Edge](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-chromium.zip): Open the browser's extensions page, enable **Developer mode**, choose **Load unpacked**, and select the extracted directory containing `manifest.json`.
-- [Firefox](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-firefox.zip): Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` from the extracted directory. A temporary add-on must be loaded again after Firefox restarts.
+- [Firefox / Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/yumi-m-x-search/): Install directly from the Firefox Add-ons store.
+- [Firefox (manual installation)](https://github.com/yumilengjiao/yumi-mx-serch/releases/latest/download/yumi-mx-search-firefox.zip): Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` from the extracted directory. A temporary add-on must be loaded again after Firefox restarts.
 
 ## Develop and build
 
