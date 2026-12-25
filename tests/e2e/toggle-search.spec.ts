@@ -51,6 +51,37 @@ async function expectToolbarPopup(worker: Worker, url: string) {
         expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
 }
 
+test('快速重复触发命令只打开一个网页搜索面板', async ({ page, worker }) => {
+        const url = 'https://local.yumi.test/';
+        await page.route(url, (route) =>
+                route.fulfill({ contentType: 'text/html', body: '<!doctype html><h1>页面</h1>' }),
+        );
+        await page.goto(url);
+        await worker.evaluate(async (target) => {
+                function supportsDispatch(
+                        event: typeof chrome.commands.onCommand,
+                ): event is typeof event & {
+                        dispatch(command: string, tab: chrome.tabs.Tab): void;
+                } {
+                        return 'dispatch' in event && typeof event.dispatch === 'function';
+                }
+                const event = chrome.commands.onCommand;
+                if (!supportsDispatch(event)) throw new Error('测试浏览器不支持分发扩展命令');
+                const tab = (await chrome.tabs.query({ active: true })).find(
+                        (item) => item.url === target,
+                );
+                if (!tab) throw new Error(`找不到活动标签页 ${target}`);
+                for (let index = 0; index < 5; index += 1) event.dispatch('toggle-search', tab);
+        }, url);
+        await expect(page.locator('[data-yumi-mx-root]')).toHaveCount(1);
+        await expect(page.getByRole('dialog', { name: 'Yumi 搜索' })).toBeVisible();
+        expect(
+                (await tabState(worker)).filter((tab) =>
+                        tab.url?.startsWith('chrome-extension://'),
+                ),
+        ).toHaveLength(0);
+});
+
 test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗口', async ({ page, worker }) => {
         const url = 'chrome://newtab/';
         await page.goto(url);
