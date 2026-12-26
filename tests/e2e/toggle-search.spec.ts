@@ -90,14 +90,14 @@ test('内置新标签页打开工具栏搜索弹窗且不创建标签页或窗�
 
 test('工具栏搜索弹窗收到 Alt+X 时自行关闭', async ({ page, extensionId }) => {
         await page.addInitScript(() => {
-                Object.defineProperty(
-                        window,
-                        'close',
-                        {
+                Object.defineProperties(window, {
+                        close: {
                                 configurable: true,
-                                value: () => document.documentElement.setAttribute('data-closed', 'true'),
-                        }
-                );
+                                value: () => {
+                                        document.documentElement.dataset.closed = 'true';
+                                },
+                        },
+                });
         });
         await page.goto(`chrome-extension://${extensionId}/index.html`);
         await expect(page.locator('.palette')).toBeVisible();
